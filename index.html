@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Árbol de Navidad 3D Interactivo · Control Interno</title>
+    <title>Árbol de Navidad · Control Interno</title>
     <style>
       *,
       *::before,
@@ -14,33 +14,47 @@
       }
 
       :root {
+        color-scheme: light;
         --bg-grad-start: #7f9ea4;
         --bg-grad-end: #c4dcd3;
-        --panel-bg: rgba(255, 255, 255, 0.8);
-        --panel-border: rgba(255, 255, 255, 0.88);
-        --card-bg: rgba(255, 255, 255, 0.65);
-        --card-border: rgba(20, 40, 48, 0.14);
+        --panel-bg: rgba(255, 255, 255, 0.84);
+        --panel-border: rgba(255, 255, 255, 0.9);
+        --card-bg: rgba(255, 255, 255, 0.72);
+        --card-border: rgba(20, 40, 48, 0.16);
         --text-main: #102027;
         --text-muted: #425963;
         --accent: #c8283c;
         --accent-hover: #a71c2e;
         --accent-text: #ffffff;
         --panel-shadow: 0 20px 44px rgba(10, 24, 30, 0.22);
+        --scroll-track: rgba(16, 32, 39, 0.1);
+        --scroll-thumb: rgba(200, 40, 60, 0.55);
+        --scroll-thumb-hover: rgba(200, 40, 60, 0.85);
+        --select-bg: #ffffff;
+        --select-text: #102027;
+        --select-option-hover: #f1f5f9;
       }
 
       html[data-theme="dark"] {
+        color-scheme: dark;
         --bg-grad-start: #0b141a;
         --bg-grad-end: #192d36;
-        --panel-bg: rgba(14, 24, 31, 0.86);
+        --panel-bg: rgba(14, 24, 31, 0.9);
         --panel-border: rgba(255, 255, 255, 0.16);
-        --card-bg: rgba(255, 255, 255, 0.08);
-        --card-border: rgba(255, 255, 255, 0.14);
+        --card-bg: rgba(255, 255, 255, 0.09);
+        --card-border: rgba(255, 255, 255, 0.16);
         --text-main: #f3f8fa;
-        --text-muted: #a7bcc5;
+        --text-muted: #b0c5ce;
         --accent: #e03e52;
         --accent-hover: #c42b3e;
         --accent-text: #ffffff;
         --panel-shadow: 0 24px 52px rgba(0, 0, 0, 0.55);
+        --scroll-track: rgba(255, 255, 255, 0.1);
+        --scroll-thumb: rgba(224, 62, 82, 0.62);
+        --scroll-thumb-hover: rgba(224, 62, 82, 0.9);
+        --select-bg: #16242d;
+        --select-text: #f3f8fa;
+        --select-option-hover: #243947;
       }
 
       html,
@@ -89,13 +103,82 @@
         color: var(--text-muted);
       }
 
+      /* Barras desplazadoras visibles y continuas a lo largo del panel y contenedores */
+      .custom-scroll {
+        overflow-y: scroll !important;
+        scrollbar-gutter: stable;
+        scrollbar-width: auto;
+        scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .custom-scroll::-webkit-scrollbar {
+        width: 12px;
+        height: 12px;
+        display: block;
+      }
+
+      .custom-scroll::-webkit-scrollbar-track {
+        background: var(--scroll-track);
+        border-radius: 999px;
+        margin: 4px 2px;
+      }
+
+      .custom-scroll::-webkit-scrollbar-thumb {
+        background: var(--scroll-thumb);
+        border-radius: 999px;
+        border: 2px solid transparent;
+        background-clip: content-box;
+        min-height: 36px;
+      }
+
+      .custom-scroll::-webkit-scrollbar-thumb:hover {
+        background: var(--scroll-thumb-hover);
+        background-clip: content-box;
+      }
+
+      .top-actions-bar {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        z-index: 22;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .discreet-pill-btn {
+        display: none;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 14px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .discreet-pill-btn.is-visible {
+        display: inline-flex;
+      }
+
+      .discreet-pill-btn.accent-pill {
+        background: var(--accent);
+        color: var(--accent-text);
+        border-color: transparent;
+      }
+
+      .discreet-pill-btn.accent-pill:hover {
+        background: var(--accent-hover);
+      }
+
       .floating-panel {
         position: fixed;
         top: 20px;
         left: 20px;
-        width: min(370px, calc(100vw - 32px));
-        max-height: calc(100vh - 40px);
-        overflow-y: auto;
+        width: min(395px, calc(100vw - 32px));
+        height: calc(100dvh - 40px);
+        max-height: calc(100dvh - 40px);
         border-radius: 22px;
         padding: 18px;
         z-index: 20;
@@ -110,23 +193,23 @@
         pointer-events: none;
       }
 
-      .show-panel-btn {
-        position: fixed;
-        top: 20px;
-        left: 20px;
-        z-index: 21;
+      .scroll-hint-bar {
         display: none;
         align-items: center;
-        gap: 8px;
-        padding: 10px 16px;
-        border-radius: 999px;
-        font-size: 13px;
+        justify-content: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 10px;
+        font-size: 11px;
         font-weight: 600;
-        cursor: pointer;
+        color: var(--text-muted);
+        background: var(--card-bg);
+        border: 1px dashed var(--card-border);
+        flex-shrink: 0;
       }
 
-      .show-panel-btn.is-visible {
-        display: inline-flex;
+      .scroll-hint-bar.has-more {
+        display: flex;
       }
 
       .panel-header {
@@ -332,7 +415,7 @@
         height: 18px;
         border: none;
         border-radius: 50%;
-        background: rgba(15, 23, 28, 0.78);
+        background: rgba(15, 23, 28, 0.82);
         color: #ffffff;
         font-size: 10px;
         line-height: 1;
@@ -357,6 +440,57 @@
         margin-top: 6px;
       }
 
+      .number-inline-input {
+        width: 68px;
+        border: 1px solid var(--card-border);
+        border-radius: 9px;
+        padding: 4px 8px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        text-align: center;
+        color: var(--select-text);
+        background: var(--select-bg);
+        outline: none;
+      }
+
+      .number-inline-input:focus {
+        border-color: var(--accent);
+      }
+
+      .bulb-color-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        margin-top: 8px;
+        max-height: 220px;
+        padding-right: 4px;
+      }
+
+      .bulb-color-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 10px;
+        background: var(--panel-bg);
+        border: 1px solid var(--card-border);
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .bulb-color-picker {
+        width: 30px;
+        height: 22px;
+        padding: 0;
+        border: 1px solid var(--card-border);
+        border-radius: 6px;
+        background: transparent;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
       .field-group {
         display: flex;
         flex-direction: column;
@@ -370,20 +504,39 @@
       }
 
       .field-input,
-      .field-textarea {
+      .field-textarea,
+      .field-select {
         width: 100%;
         border: 1px solid var(--card-border);
         border-radius: 11px;
         padding: 8px 11px;
         font-family: inherit;
         font-size: 13px;
-        color: var(--text-main);
-        background: var(--card-bg);
+        color: var(--select-text);
+        background-color: var(--select-bg);
         outline: none;
       }
 
+      .field-select {
+        cursor: pointer;
+        appearance: auto;
+      }
+
+      .field-select option {
+        background-color: var(--select-bg);
+        color: var(--select-text);
+        padding: 8px 10px;
+      }
+
+      .field-select option:checked,
+      .field-select option:hover {
+        background-color: var(--accent);
+        color: var(--accent-text);
+      }
+
       .field-input:focus,
-      .field-textarea:focus {
+      .field-textarea:focus,
+      .field-select:focus {
         border-color: var(--accent);
       }
 
@@ -398,7 +551,7 @@
         flex-direction: column;
         gap: 8px;
         max-height: 190px;
-        overflow-y: auto;
+        padding-right: 4px;
       }
 
       .gift-list-item {
@@ -410,6 +563,15 @@
         border-radius: 12px;
         background: var(--card-bg);
         border: 1px solid var(--card-border);
+      }
+
+      .admin-photo-thumb {
+        width: 42px;
+        height: 42px;
+        border-radius: 8px;
+        object-fit: cover;
+        border: 1px solid var(--card-border);
+        flex-shrink: 0;
       }
 
       .gift-open-trigger {
@@ -486,6 +648,74 @@
       }
 
       .mini-btn.danger {
+        color: var(--accent);
+      }
+
+      /* Apartado Administrador contraído */
+      .admin-accordion {
+        border: 1px solid var(--card-border);
+        border-radius: 16px;
+        background: var(--card-bg);
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+
+      .admin-header-btn {
+        width: 100%;
+        border: none;
+        background: transparent;
+        color: var(--text-main);
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .admin-header-btn:hover {
+        background: rgba(120, 145, 160, 0.1);
+      }
+
+      .admin-status-badge {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: rgba(120, 145, 160, 0.2);
+        color: var(--text-muted);
+      }
+
+      .admin-status-badge.is-unlocked {
+        background: rgba(22, 163, 74, 0.18);
+        color: #15803d;
+      }
+
+      html[data-theme="dark"] .admin-status-badge.is-unlocked {
+        color: #4ade80;
+      }
+
+      .admin-body {
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+        padding: 0 12px 12px 12px;
+        border-top: 1px solid var(--card-border);
+      }
+
+      .admin-body.is-open {
+        display: flex;
+        padding-top: 12px;
+      }
+
+      .admin-error-text {
+        font-size: 11px;
+        font-weight: 600;
         color: var(--accent);
       }
 
@@ -592,16 +822,17 @@
       }
 
       @media (max-width: 640px) {
+        .top-actions-bar {
+          top: 12px;
+          left: 12px;
+        }
         .floating-panel {
           top: 12px;
           left: 12px;
           width: calc(100vw - 24px);
-          max-height: 52vh;
+          height: 76dvh;
+          max-height: 76dvh;
           padding: 14px;
-        }
-        .show-panel-btn {
-          top: 12px;
-          left: 12px;
         }
         .photo-lightbox-card {
           right: 12px;
@@ -654,16 +885,20 @@
   <body>
     <canvas class="webgl-canvas" id="sceneCanvas"></canvas>
 
-    <!-- Botón discreto cuando el panel está oculto -->
-    <button
-      type="button"
-      id="showPanelBtn"
-      class="glass-surface show-panel-btn"
-      aria-label="Mostrar panel"
-    >
-      <span>☰</span>
-      <span>Mostrar panel</span>
-    </button>
+    <!-- Botones discretos cuando el panel está oculto -->
+    <div id="topActionsBar" class="top-actions-bar">
+      <button
+        type="button"
+        id="showPanelBtn"
+        class="glass-surface discreet-pill-btn is-visible"
+        aria-label="Abrir panel"
+      >
+        <span>☰</span>
+        <span>Panel</span>
+      </button>
+
+
+    </div>
 
     <!-- Notificación flotante -->
     <div id="toastBanner" class="glass-surface toast-banner" role="status" aria-live="polite">
@@ -685,22 +920,27 @@
       <img id="photoLightboxImg" src="" alt="Fotografía del árbol" class="photo-lightbox-preview" />
       <div class="control-row">
         <span id="photoLightboxTitle" class="gift-sender-label">Fotografía</span>
-        <button type="button" id="repositionPhotoBtn" class="mini-btn">Reubicar fotos</button>
+        <button type="button" id="repositionPhotoAdminBtn" class="mini-btn" style="display: none;">Reubicar fotos</button>
       </div>
     </aside>
 
-    <!-- Panel principal flotante estilo cristal esmerilado -->
+    <!-- Panel principal flotante estilo cristal esmerilado con barra desplazadora a lo largo -->
     <section
       id="mainPanel"
-      class="glass-surface floating-panel"
+      class="glass-surface floating-panel custom-scroll is-hidden"
       aria-label="Controles del árbol de Navidad 3D"
     >
       <div class="panel-header">
         <div>
           <h1 class="panel-title">Árbol de Navidad 3D</h1>
-          <p class="panel-subtitle">Control Interno · Arrastra para rotar y haz clic en un regalo</p>
+          <p class="panel-subtitle">Elige agregar una foto o un regalo en el árbol</p>
         </div>
         <button type="button" id="hidePanelBtn" class="icon-btn" title="Ocultar panel">Ocultar</button>
+      </div>
+
+      <div id="panelScrollHint" class="scroll-hint-bar">
+        <span>Desplázate a lo largo del panel para ver más opciones</span>
+        <span>↓</span>
       </div>
 
       <div class="segmented-control" role="group" aria-label="Tema visual">
@@ -711,71 +951,44 @@
 
       <div class="tab-bar" role="tablist">
         <button type="button" class="tab-btn is-active" data-tab-target="photos">
-          Fotos (<span id="badgePhotos">0</span>)
+          Foto (<span id="badgePhotos">0</span>)
         </button>
         <button type="button" class="tab-btn" data-tab-target="gifts">
-          Regalos (<span id="badgeGifts">0</span>)
+          Regalo (<span id="badgeGifts">0</span>)
         </button>
         <button type="button" class="tab-btn" data-tab-target="saved">
           Guardados (<span id="badgeSaved">0</span>)
         </button>
       </div>
 
-      <!-- Pestaña 1: Esferas clásicas, fotos planas y focos -->
+      <!-- Pestaña 1: Agregar foto -->
       <div id="pane-photos" class="tab-pane is-active">
         <div>
-          <h2 class="section-heading">Esferas y adornos fotográficos</h2>
-          <p class="section-copy">Esferas navideñas clásicas al azar y fotos planas nítidas al subir imágenes.</p>
+          <h2 class="section-heading">Agregar foto al árbol</h2>
+          <p class="section-copy">Sube tus fotos para colocarlas como cuadros planos en el árbol navideño.</p>
         </div>
 
         <label for="photoUploadInput" class="upload-dropzone">
           <span style="font-size: 20px;">📷</span>
-          <span style="font-size: 12px; font-weight: 700;">Subir una o varias fotos</span>
-          <span class="muted" style="font-size: 11px;">PNG, JPG, WEBP · Se colocan como cuadros planos</span>
+          <span style="font-size: 12px; font-weight: 700;">Elegir foto o fotos</span>
+          <span class="muted" style="font-size: 11px;">PNG, JPG, WEBP · Al subir se muestra el árbol</span>
           <input id="photoUploadInput" type="file" accept="image/png,image/jpeg,image/webp,image/*" multiple hidden />
         </label>
 
-        <div class="btn-row">
-          <button type="button" id="shufflePhotosBtn" class="btn-secondary">Reubicar adornos</button>
-          <button type="button" id="clearPhotosBtn" class="btn-primary">Quitar fotos</button>
-        </div>
-
         <div class="inner-card">
           <div class="control-row" style="margin-bottom: 8px;">
-            <span>Fotos planas: <strong id="placedOrnamentsCount">0</strong> · Esferas: <strong>26</strong></span>
+            <span>Fotos en el árbol: <strong id="placedOrnamentsCount">0</strong> · Esferas: <strong id="spheresCountLabel">26</strong></span>
             <span id="photoModeLabel" class="muted" style="font-size: 11px; font-weight: 500;">Sin fotos subidas</span>
           </div>
           <div id="photoThumbsGrid" class="photo-grid"></div>
         </div>
-
-        <div class="inner-card" style="display: flex; flex-direction: column; gap: 10px;">
-          <label class="control-row" style="cursor: pointer;">
-            <span>Focos animados en espiral</span>
-            <input id="bulbsToggle" type="checkbox" checked style="accent-color: var(--accent); cursor: pointer;" />
-          </label>
-
-          <div>
-            <div class="control-row">
-              <span style="font-weight: 500;">Velocidad de focos</span>
-              <span id="bulbSpeedReadout" class="muted" style="font-weight: 600;">1.3x</span>
-            </div>
-            <input id="bulbSpeedSlider" type="range" min="0.2" max="3.5" step="0.1" value="1.3" class="range-slider" />
-          </div>
-
-          <label class="control-row" style="cursor: pointer;">
-            <span>Rotación suave del árbol</span>
-            <input id="autoRotateToggle" type="checkbox" checked style="accent-color: var(--accent); cursor: pointer;" />
-          </label>
-
-          <button type="button" id="resetCameraBtn" class="btn-secondary">Restablecer vista</button>
-        </div>
       </div>
 
-      <!-- Pestaña 2: Cajas de regalo con nombre y resorte -->
+      <!-- Pestaña 2: Agregar caja de regalo -->
       <div id="pane-gifts" class="tab-pane">
         <div>
-          <h2 class="section-heading">Cajas de regalo con resorte</h2>
-          <p class="section-copy">Escribe tu nombre y mensaje para colocar una caja. Haz clic en ella para abrir su resorte.</p>
+          <h2 class="section-heading">Agregar caja de regalo</h2>
+          <p class="section-copy">Escribe tu nombre y mensaje. Al colocarla verás el árbol y podrás agregar otra vez.</p>
         </div>
 
         <form id="createGiftForm" style="display: flex; flex-direction: column; gap: 10px;">
@@ -785,7 +998,7 @@
               id="giftSenderInput"
               type="text"
               maxlength="34"
-              placeholder="Ej. Sofía Ramírez"
+              placeholder="Nombre"
               class="field-input"
               required
             />
@@ -796,21 +1009,21 @@
             <textarea
               id="giftMessageInput"
               maxlength="160"
-              placeholder="Escribe un mensaje para el 2027..."
+              placeholder="Escribe tn mensaje"
               class="field-textarea"
               required
             ></textarea>
           </div>
 
-          <button type="submit" class="btn-primary">Colocar caja de regalo en el árbol</button>
+          <button type="submit" class="btn-primary">Colocar caja de regalo</button>
         </form>
 
         <div class="inner-card">
           <div class="control-row" style="margin-bottom: 8px;">
             <span>Cajas colocadas</span>
-            <button type="button" id="clearGiftsBtn" class="mini-btn danger">Limpiar cajas</button>
+            <span class="muted" style="font-size: 11px; font-weight: 500;">Clic para abrir</span>
           </div>
-          <ul id="giftsListContainer" class="item-list"></ul>
+          <ul id="giftsListContainer" class="item-list custom-scroll"></ul>
         </div>
       </div>
 
@@ -819,12 +1032,274 @@
         <div class="control-row">
           <div>
             <h2 class="section-heading">Mensajes guardados</h2>
-            <p class="section-copy">Guardados localmente en tu navegador.</p>
+            <p class="section-copy">Guardados localmente en este navegador.</p>
           </div>
-          <button type="button" id="clearSavedBtn" class="mini-btn danger">Vaciar</button>
         </div>
 
-        <ul id="savedListContainer" class="item-list" style="max-height: 270px;"></ul>
+        <ul id="savedListContainer" class="item-list custom-scroll" style="max-height: 250px;"></ul>
+      </div>
+
+      <!-- Apartado Administrador (contraído por defecto, con configuración inicial y PBKDF2-SHA256) -->
+      <div class="admin-accordion">
+        <button
+          type="button"
+          id="adminToggleBtn"
+          class="admin-header-btn"
+          aria-expanded="false"
+          aria-controls="adminAccordionBody"
+        >
+          <span>🔐 Administrador</span>
+          <span id="adminStatusBadge" class="admin-status-badge">Bloqueado</span>
+        </button>
+
+        <div id="adminAccordionBody" class="admin-body">
+          <!-- Primera configuración: crear usuario y contraseña sin contraseña hardcodeada -->
+          <form id="adminSetupForm" style="display: none; flex-direction: column; gap: 8px;">
+            <p class="section-copy">
+              Primera vez: configura el nombre de usuario y la contraseña del administrador. Se guardarán cifrados con sal y PBKDF2-SHA256.
+            </p>
+            <div class="field-group">
+              <label for="adminSetupUserInput" class="field-label">Nombre de usuario administrador</label>
+              <input
+                id="adminSetupUserInput"
+                type="text"
+                maxlength="32"
+                placeholder="Administrador"
+                class="field-input"
+                autocomplete="username"
+              />
+            </div>
+            <div class="field-group">
+              <label for="adminSetupPassInput" class="field-label">Nueva contraseña (mín. 6 caracteres)</label>
+              <input
+                id="adminSetupPassInput"
+                type="password"
+                maxlength="128"
+                placeholder="Crea una contraseña segura"
+                class="field-input"
+                autocomplete="new-password"
+              />
+            </div>
+            <div class="field-group">
+              <label for="adminSetupPassConfirmInput" class="field-label">Confirmar contraseña</label>
+              <input
+                id="adminSetupPassConfirmInput"
+                type="password"
+                maxlength="128"
+                placeholder="Repite la contraseña"
+                class="field-input"
+                autocomplete="new-password"
+              />
+            </div>
+            <span id="adminSetupError" class="admin-error-text"></span>
+            <button type="submit" class="btn-primary">Guardar credenciales de administrador</button>
+          </form>
+
+          <!-- Formulario de inicio de sesión cuando ya existe credencial -->
+          <form id="adminLoginForm" style="display: flex; flex-direction: column; gap: 8px;">
+            <p class="section-copy">Ingresa tu usuario y contraseña de administrador para desplegar la configuración.</p>
+            <div class="field-group">
+              <label for="adminLoginUserInput" class="field-label">Usuario administrador</label>
+              <input
+                id="adminLoginUserInput"
+                type="text"
+                maxlength="32"
+                placeholder="Usuario administrador"
+                class="field-input"
+                autocomplete="username"
+              />
+            </div>
+            <div class="field-group">
+              <label for="adminLoginPassInput" class="field-label">Contraseña</label>
+              <input
+                id="adminLoginPassInput"
+                type="password"
+                maxlength="128"
+                placeholder="Contraseña"
+                class="field-input"
+                autocomplete="current-password"
+              />
+            </div>
+            <span id="adminAuthError" class="admin-error-text"></span>
+            <button type="submit" class="btn-primary">Desbloquear configuración</button>
+          </form>
+
+          <!-- Controles exclusivos del administrador una vez autenticado -->
+          <div id="adminControlsContainer" style="display: none; flex-direction: column; gap: 10px;">
+            <div class="control-row">
+              <span id="adminActiveUserLabel" class="muted" style="font-size: 11px;">Sesión: Administrador</span>
+              <button type="button" id="lockAdminBtn" class="mini-btn">Bloquear</button>
+            </div>
+
+            <!-- Cambiar usuario y/o contraseña del administrador -->
+            <form id="adminChangeCredsForm" class="inner-card" style="display: flex; flex-direction: column; gap: 8px;">
+              <div class="section-heading" style="font-size: 12px;">Cambiar usuario y contraseña</div>
+              <p class="section-copy">Verifica tu contraseña actual para actualizar el usuario, la contraseña o ambos.</p>
+
+              <div class="field-group">
+                <label for="adminNewUserInput" class="field-label">Nuevo nombre de usuario (mín. 3 car.)</label>
+                <input
+                  id="adminNewUserInput"
+                  type="text"
+                  maxlength="32"
+                  placeholder="Nuevo usuario"
+                  class="field-input"
+                  autocomplete="username"
+                />
+              </div>
+
+              <div class="field-group">
+                <label for="adminCurrentPassInput" class="field-label">Contraseña actual</label>
+                <input
+                  id="adminCurrentPassInput"
+                  type="password"
+                  maxlength="128"
+                  placeholder="Contraseña actual"
+                  class="field-input"
+                  autocomplete="current-password"
+                />
+              </div>
+
+              <div class="field-group">
+                <label for="adminNewPassInput" class="field-label">Nueva contraseña (opcional si solo cambias usuario)</label>
+                <input
+                  id="adminNewPassInput"
+                  type="password"
+                  maxlength="128"
+                  placeholder="Nueva contraseña (mín. 6 car.)"
+                  class="field-input"
+                  autocomplete="new-password"
+                />
+              </div>
+
+              <div class="field-group">
+                <label for="adminConfirmNewPassInput" class="field-label">Confirmar nueva contraseña</label>
+                <input
+                  id="adminConfirmNewPassInput"
+                  type="password"
+                  maxlength="128"
+                  placeholder="Confirmar nueva contraseña"
+                  class="field-input"
+                  autocomplete="new-password"
+                />
+              </div>
+
+              <span id="adminChangeCredsError" class="admin-error-text"></span>
+              <button type="submit" class="btn-primary">Actualizar credenciales</button>
+            </form>
+
+            <div class="inner-card" style="display: flex; flex-direction: column; gap: 8px;">
+              <div class="section-heading" style="font-size: 12px;">Fotos en el árbol (individual o todas)</div>
+              <div class="btn-row">
+                <button type="button" id="shufflePhotosAdminBtn" class="btn-secondary">Reubicar adornos</button>
+                <button type="button" id="clearPhotosAdminBtn" class="btn-primary">Quitar todas las fotos</button>
+              </div>
+              <ul id="adminPhotosListContainer" class="item-list custom-scroll" style="max-height: 150px;"></ul>
+            </div>
+
+            <div class="inner-card" style="display: flex; flex-direction: column; gap: 8px;">
+              <div class="section-heading" style="font-size: 12px;">Cajas de regalo (individual o todas)</div>
+              <button type="button" id="clearGiftsAdminBtn" class="btn-secondary">Quitar todas las cajas de golpe</button>
+              <ul id="adminGiftsListContainer" class="item-list custom-scroll" style="max-height: 150px;"></ul>
+            </div>
+
+            <div class="btn-row">
+              <button type="button" id="clearSavedAdminBtn" class="btn-secondary">Vaciar guardados</button>
+              <button type="button" id="resetAdminCredsBtn" class="btn-secondary">Restablecer credencial</button>
+            </div>
+
+            <div class="inner-card" style="display: flex; flex-direction: column; gap: 8px;">
+              <div class="section-heading" style="font-size: 12px;">Texto de la banda envolvente</div>
+              <form id="ribbonTextForm" style="display: flex; flex-direction: column; gap: 8px;">
+                <div class="field-group">
+                  <label for="ribbonTextAdminInput" class="field-label">Mensaje de la banda</label>
+                  <input
+                    id="ribbonTextAdminInput"
+                    type="text"
+                    maxlength="140"
+                    placeholder="Escribe el mensaje de la banda..."
+                    class="field-input"
+                  />
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="btn-primary">Guardar banda</button>
+                  <button type="button" id="resetRibbonTextBtn" class="btn-secondary">Restaurar</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="inner-card" style="display: flex; flex-direction: column; gap: 10px;">
+              <div>
+                <div class="control-row">
+                  <label for="sphereCountNumber" style="font-weight: 600;">Número de esferas</label>
+                  <input
+                    id="sphereCountNumber"
+                    type="number"
+                    min="0"
+                    max="60"
+                    step="1"
+                    value="26"
+                    class="number-inline-input"
+                  />
+                </div>
+                <input id="sphereCountSlider" type="range" min="0" max="60" step="1" value="26" class="range-slider" />
+              </div>
+
+              <div>
+                <div class="control-row">
+                  <label for="bulbColorCountNumber" style="font-weight: 600;">Colores de focos (1 a 20)</label>
+                  <input
+                    id="bulbColorCountNumber"
+                    type="number"
+                    min="1"
+                    max="20"
+                    step="1"
+                    value="6"
+                    class="number-inline-input"
+                  />
+                </div>
+                <input id="bulbColorCountSlider" type="range" min="1" max="20" step="1" value="6" class="range-slider" />
+                <div id="bulbColorPickersGrid" class="bulb-color-grid custom-scroll"></div>
+              </div>
+
+              <div class="field-group">
+                <label for="bulbPatternSelect" class="field-label">Ritmo de encendido y apagado (10 tipos)</label>
+                <select id="bulbPatternSelect" class="field-select">
+                  <option value="smooth_wave">1. Ola suave continua</option>
+                  <option value="classic_blink">2. Parpadeo clásico</option>
+                  <option value="spiral_chase">3. Cascada en espiral</option>
+                  <option value="alternating_pairs">4. Alternado par e impar</option>
+                  <option value="double_heartbeat">5. Latido doble festivo</option>
+                  <option value="strobe_spark">6. Destello rápido sincronizado</option>
+                  <option value="twinkle_random">7. Centelleo escalonado</option>
+                  <option value="slow_breathing">8. Respiración cálida lenta</option>
+                  <option value="ping_pong_wave">9. Rebote ascendente y descendente</option>
+                  <option value="festive_blocks">10. Bloques de color secuenciales</option>
+                </select>
+              </div>
+
+              <label class="control-row" style="cursor: pointer;">
+                <span>Focos animados en espiral</span>
+                <input id="bulbsToggle" type="checkbox" checked style="accent-color: var(--accent); cursor: pointer;" />
+              </label>
+
+              <div>
+                <div class="control-row">
+                  <span style="font-weight: 500;">Velocidad de focos</span>
+                  <span id="bulbSpeedReadout" class="muted" style="font-weight: 600;">1.3x</span>
+                </div>
+                <input id="bulbSpeedSlider" type="range" min="0.2" max="3.5" step="0.1" value="1.3" class="range-slider" />
+              </div>
+
+              <label class="control-row" style="cursor: pointer;">
+                <span>Rotación suave del árbol</span>
+                <input id="autoRotateToggle" type="checkbox" checked style="accent-color: var(--accent); cursor: pointer;" />
+              </label>
+
+              <button type="button" id="resetCameraBtn" class="btn-secondary">Restablecer vista</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -844,11 +1319,235 @@
       import { OrbitControls } from "https://esm.sh/three@0.151.3/addons/controls/OrbitControls.js";
       import { OutlineEffect } from "https://esm.sh/three@0.151.3/addons/effects/OutlineEffect.js";
 
-      const RIBBON_TEXT = "Feliz Navidad y Prospero año 2027 les desea Control Interno";
-      const THEME_STORAGE_KEY = "ci_arbol_3d_theme_v3";
-      const SAVED_STORAGE_KEY = "ci_arbol_3d_saved_v3";
+      const DEFAULT_RIBBON_TEXT = "Feliz Navidad y Prospero año 2027 les desea Control Interno";
+      let currentRibbonText = DEFAULT_RIBBON_TEXT;
       const DEFAULT_BG_HEX = 0x8d9c9e;
       const DARK_BG_HEX = 0x162229;
+
+      // =======================================================================
+      // CONFIGURACIÓN SUPABASE (REST + STORAGE + REALTIME) — SIN LOCALSTORAGE
+      // =======================================================================
+      const SUPABASE_URL = "https://cxbtwqaummnaswqvohhz.supabase.co";
+      const SUPABASE_ANON_KEY =
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN4YnR3cWF1bW1uYXN3cXZvaGh6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NzA2MzEsImV4cCI6MjExMjI0NjYzMX0.u0eyEVoDzIvfA1RgFVqcWtSaC48rH49H5utCDPJqMDE";
+      const SUPABASE_REST_URL = `${SUPABASE_URL}/rest/v1`;
+      const SUPABASE_STORAGE_BUCKET = "arbol-navideno-fotos";
+      const TREE_ROOM_ID = "control_interno_2027";
+
+      const SB_HEADERS = {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        "Content-Type": "application/json"
+      };
+
+      async function sbSelect(table, queryStr = "") {
+        const url = `${SUPABASE_REST_URL}/${table}${queryStr ? `?${queryStr}` : ""}`;
+        const res = await fetch(url, {
+          method: "GET",
+          headers: {
+            ...SB_HEADERS,
+            "Cache-Control": "no-cache"
+          }
+        });
+        if (!res.ok) {
+          const txt = await res.text().catch(() => "");
+          throw new Error(`Supabase GET ${table} (${res.status}): ${txt}`);
+        }
+        return await res.json();
+      }
+
+      async function sbUpsert(table, payload, onConflict = "id") {
+        const url = `${SUPABASE_REST_URL}/${table}${onConflict ? `?on_conflict=${encodeURIComponent(onConflict)}` : ""}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            ...SB_HEADERS,
+            Prefer: "resolution=merge-duplicates,return=representation"
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          const txt = await res.text().catch(() => "");
+          throw new Error(`Supabase UPSERT ${table} (${res.status}): ${txt}`);
+        }
+        return await res.json();
+      }
+
+      async function sbDelete(table, filterQuery) {
+        const url = `${SUPABASE_REST_URL}/${table}?${filterQuery}`;
+        const res = await fetch(url, {
+          method: "DELETE",
+          headers: {
+            ...SB_HEADERS,
+            Prefer: "return=minimal"
+          }
+        });
+        if (!res.ok) {
+          const txt = await res.text().catch(() => "");
+          throw new Error(`Supabase DELETE ${table} (${res.status}): ${txt}`);
+        }
+      }
+
+      async function sbUploadPhotoFile(file, photoId) {
+        const ext = (file.name && file.name.split(".").pop() ? file.name.split(".").pop() : "jpg")
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "") || "jpg";
+        const objectPath = `${TREE_ROOM_ID}/${photoId}.${ext}`;
+        const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${encodeURIComponent(
+          SUPABASE_STORAGE_BUCKET
+        )}/${objectPath.split("/").map(encodeURIComponent).join("/")}`;
+
+        const res = await fetch(uploadUrl, {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            "Content-Type": file.type || "image/jpeg",
+            "x-upsert": "true"
+          },
+          body: file
+        });
+
+        if (!res.ok) {
+          const txt = await res.text().catch(() => "");
+          throw new Error(`Storage upload (${res.status}): ${txt}`);
+        }
+
+        const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${encodeURIComponent(
+          SUPABASE_STORAGE_BUCKET
+        )}/${objectPath.split("/").map(encodeURIComponent).join("/")}`;
+        return { objectPath, publicUrl };
+      }
+
+      async function sbRemoveStorageObject(objectPath) {
+        if (!objectPath) return;
+        const delUrl = `${SUPABASE_URL}/storage/v1/object/${encodeURIComponent(
+          SUPABASE_STORAGE_BUCKET
+        )}/${objectPath.split("/").map(encodeURIComponent).join("/")}`;
+        await fetch(delUrl, {
+          method: "DELETE",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        }).catch(() => {});
+      }
+
+      // Cliente Realtime WebSocket nativo hacia Supabase Realtime v1
+      class SupabaseRealtimeSync {
+        constructor(onAnyChange) {
+          this.onAnyChange = onAnyChange;
+          this.ws = null;
+          this.heartbeatTimer = null;
+          this.reconnectTimer = null;
+          this.closedIntentionally = false;
+          this.refCounter = 1;
+        }
+
+        nextRef() {
+          return String(this.refCounter++);
+        }
+
+        connect() {
+          this.closedIntentionally = false;
+          const wsUrl =
+            SUPABASE_URL.replace(/^https:/i, "wss:").replace(/^http:/i, "ws:") +
+            `/realtime/v1/websocket?apikey=${encodeURIComponent(SUPABASE_ANON_KEY)}&vsn=1.0.0`;
+
+          try {
+            this.ws = new WebSocket(wsUrl);
+          } catch (_) {
+            this.scheduleReconnect();
+            return;
+          }
+
+          this.ws.onopen = () => {
+            const tables = [
+              "tree_settings",
+              "tree_photos",
+              "tree_gifts",
+              "tree_saved_messages",
+              "tree_admin_auth"
+            ];
+            tables.forEach((tbl, idx) => {
+              this.ws.send(
+                JSON.stringify({
+                  topic: `realtime:public:${tbl}`,
+                  event: "phx_join",
+                  payload: {
+                    config: {
+                      broadcast: { ack: false, self: false },
+                      presence: { key: "" },
+                      postgres_changes: [
+                        {
+                          event: "*",
+                          schema: "public",
+                          table: tbl
+                        }
+                      ]
+                    }
+                  },
+                  ref: this.nextRef(),
+                  join_ref: String(idx + 1)
+                })
+              );
+            });
+
+            if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+            this.heartbeatTimer = setInterval(() => {
+              if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                this.ws.send(
+                  JSON.stringify({
+                    topic: "phoenix",
+                    event: "heartbeat",
+                    payload: {},
+                    ref: this.nextRef()
+                  })
+                );
+              }
+            }, 25000);
+          };
+
+          this.ws.onmessage = (event) => {
+            try {
+              const msg = JSON.parse(event.data);
+              if (msg.event === "postgres_changes" || msg.event === "INSERT" || msg.event === "UPDATE" || msg.event === "DELETE") {
+                if (typeof this.onAnyChange === "function") {
+                  this.onAnyChange(msg.topic || "", msg.payload || {});
+                }
+              }
+            } catch (_) {}
+          };
+
+          this.ws.onclose = () => {
+            if (this.heartbeatTimer) {
+              clearInterval(this.heartbeatTimer);
+              this.heartbeatTimer = null;
+            }
+            if (!this.closedIntentionally) {
+              this.scheduleReconnect();
+            }
+          };
+
+          this.ws.onerror = () => {
+            try {
+              if (this.ws) this.ws.close();
+            } catch (_) {}
+          };
+        }
+
+        scheduleReconnect() {
+          if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+          this.reconnectTimer = setTimeout(() => {
+            if (!this.closedIntentionally) this.connect();
+          }, 2500);
+        }
+      }
+
+      const viewSize = {
+        width: window.innerWidth || 1280,
+        height: window.innerHeight || 720
+      };
 
       const fatalOverlay = document.getElementById("fatalErrorOverlay");
       const fatalDetail = document.getElementById("fatalErrorDetail");
@@ -876,7 +1575,6 @@
         }
       }
 
-      // Notificaciones flotantes limpias
       const toastBanner = document.getElementById("toastBanner");
       const toastMessage = document.getElementById("toastMessage");
       const toastDot = document.getElementById("toastDot");
@@ -917,13 +1615,7 @@
       const htmlEl = document.documentElement;
       let selectedThemeMode = "auto";
       let sceneLightRig = null;
-
-      try {
-        const storedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-        if (storedTheme === "light" || storedTheme === "dark" || storedTheme === "auto") {
-          selectedThemeMode = storedTheme;
-        }
-      } catch (_) {}
+      let isHydratingFromCloud = false;
 
       function isLocalNight() {
         const hour = new Date().getHours();
@@ -951,10 +1643,10 @@
       document.querySelectorAll(".segment-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           selectedThemeMode = btn.dataset.themeChoice;
-          try {
-            localStorage.setItem(THEME_STORAGE_KEY, selectedThemeMode);
-          } catch (_) {}
           applyThemeMode();
+          if (!isHydratingFromCloud) {
+            persistSettingsToSupabase().catch((err) => console.error(err));
+          }
         });
       });
 
@@ -963,24 +1655,70 @@
       }, 60000);
 
       // =========================================================================
-      // MOSTRAR / OCULTAR PANEL Y NAVEGACIÓN POR PESTAÑAS
+      // PANEL DISCRETO, FLUJO DE INVITADOS Y ADMINISTRADOR (PBKDF2-SHA256 + SUPABASE)
       // =========================================================================
       const mainPanel = document.getElementById("mainPanel");
       const showPanelBtn = document.getElementById("showPanelBtn");
       const hidePanelBtn = document.getElementById("hidePanelBtn");
+      const panelScrollHint = document.getElementById("panelScrollHint");
 
-      function setPanelVisibility(visible) {
+      let adminUnlocked = false;
+      let adminAccordionOpen = false;
+      let cloudAdminCredential = null;
+
+      function updatePanelScrollHint() {
+        if (!mainPanel || !panelScrollHint) return;
+        const isHidden = mainPanel.classList.contains("is-hidden");
+        const hasMoreBelow =
+          !isHidden && mainPanel.scrollHeight - mainPanel.clientHeight - mainPanel.scrollTop > 14;
+        panelScrollHint.classList.toggle("has-more", hasMoreBelow);
+      }
+
+      function syncDiscreetButtons() {
+        const panelIsHidden = mainPanel.classList.contains("is-hidden");
+        showPanelBtn.classList.toggle("is-visible", panelIsHidden);
+      }
+
+      function setPanelVisibility(visible, options = {}) {
+        const { fromOutsideClick = false } = options;
         if (visible) {
           mainPanel.classList.remove("is-hidden");
-          showPanelBtn.classList.remove("is-visible");
+          requestAnimationFrame(updatePanelScrollHint);
         } else {
+          const wasOpen = !mainPanel.classList.contains("is-hidden");
+          const hadAdminUnlocked = adminUnlocked;
           mainPanel.classList.add("is-hidden");
-          showPanelBtn.classList.add("is-visible");
+          panelScrollHint.classList.remove("has-more");
+
+          if (wasOpen && hadAdminUnlocked) {
+            lockAdminSession(true);
+            if (fromOutsideClick) {
+              notifyToast("Panel cerrado y sesión de administrador bloqueada", "warn");
+            }
+          }
         }
+        syncDiscreetButtons();
+      }
+
+      function completeGuestContributionAndShowTree(summaryText) {
+        setPanelVisibility(false);
+        notifyToast(summaryText);
       }
 
       hidePanelBtn.addEventListener("click", () => setPanelVisibility(false));
       showPanelBtn.addEventListener("click", () => setPanelVisibility(true));
+
+      document.addEventListener("pointerdown", (event) => {
+        if (mainPanel.classList.contains("is-hidden")) return;
+        const target = event.target;
+        if (!(target instanceof Node)) return;
+        if (mainPanel.contains(target)) return;
+        if (showPanelBtn.contains(target)) return;
+        setPanelVisibility(false, { fromOutsideClick: true });
+      });
+      mainPanel.addEventListener("scroll", updatePanelScrollHint, { passive: true });
+      mainPanel.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+      mainPanel.addEventListener("touchmove", (e) => e.stopPropagation(), { passive: true });
 
       document.querySelectorAll(".tab-btn").forEach((tabBtn) => {
         tabBtn.addEventListener("click", () => {
@@ -991,7 +1729,344 @@
           document.querySelectorAll(".tab-pane").forEach((pane) => {
             pane.classList.toggle("is-active", pane.id === `pane-${target}`);
           });
+          requestAnimationFrame(updatePanelScrollHint);
         });
+      });
+
+      const adminToggleBtn = document.getElementById("adminToggleBtn");
+      const adminAccordionBody = document.getElementById("adminAccordionBody");
+      const adminStatusBadge = document.getElementById("adminStatusBadge");
+      const adminSetupForm = document.getElementById("adminSetupForm");
+      const adminSetupUserInput = document.getElementById("adminSetupUserInput");
+      const adminSetupPassInput = document.getElementById("adminSetupPassInput");
+      const adminSetupPassConfirmInput = document.getElementById("adminSetupPassConfirmInput");
+      const adminSetupError = document.getElementById("adminSetupError");
+      const adminLoginForm = document.getElementById("adminLoginForm");
+      const adminLoginUserInput = document.getElementById("adminLoginUserInput");
+      const adminLoginPassInput = document.getElementById("adminLoginPassInput");
+      const adminAuthError = document.getElementById("adminAuthError");
+      const adminControlsContainer = document.getElementById("adminControlsContainer");
+      const adminActiveUserLabel = document.getElementById("adminActiveUserLabel");
+      const lockAdminBtn = document.getElementById("lockAdminBtn");
+      const resetAdminCredsBtn = document.getElementById("resetAdminCredsBtn");
+      const adminChangeCredsForm = document.getElementById("adminChangeCredsForm");
+      const adminNewUserInput = document.getElementById("adminNewUserInput");
+      const adminCurrentPassInput = document.getElementById("adminCurrentPassInput");
+      const adminNewPassInput = document.getElementById("adminNewPassInput");
+      const adminConfirmNewPassInput = document.getElementById("adminConfirmNewPassInput");
+      const adminChangeCredsError = document.getElementById("adminChangeCredsError");
+      const repositionPhotoAdminBtn = document.getElementById("repositionPhotoAdminBtn");
+
+      function loadStoredAdminCredential() {
+        return cloudAdminCredential;
+      }
+
+      async function saveStoredAdminCredential(record) {
+        const rows = await sbUpsert(
+          "tree_admin_auth",
+          [
+            {
+              room_id: TREE_ROOM_ID,
+              username: record.username,
+              salt_hex: record.saltHex,
+              hash_hex: record.hashHex,
+              iterations: record.iterations
+            }
+          ],
+          "room_id"
+        );
+        const savedRow = Array.isArray(rows) && rows[0] ? rows[0] : null;
+        cloudAdminCredential = savedRow
+          ? {
+              username: savedRow.username,
+              saltHex: savedRow.salt_hex,
+              hashHex: savedRow.hash_hex,
+              iterations: Number(savedRow.iterations) || 150000
+            }
+          : { ...record };
+      }
+
+      async function clearStoredAdminCredential() {
+        await sbDelete("tree_admin_auth", `room_id=eq.${encodeURIComponent(TREE_ROOM_ID)}`);
+        cloudAdminCredential = null;
+      }
+
+      function bytesToHex(bytes) {
+        return Array.from(bytes)
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+
+      function generateRandomSaltHex(byteLength = 16) {
+        const salt = new Uint8Array(byteLength);
+        crypto.getRandomValues(salt);
+        return bytesToHex(salt);
+      }
+
+      function constantTimeEqualHex(a, b) {
+        if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+        let diff = 0;
+        for (let i = 0; i < a.length; i++) {
+          diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+        }
+        return diff === 0;
+      }
+
+      async function derivePasswordHashHex(password, saltHex, iterations = 150000) {
+        const encoder = new TextEncoder();
+        const saltBytes = new Uint8Array(
+          saltHex.match(/.{1,2}/g).map((pair) => parseInt(pair, 16))
+        );
+        const keyMaterial = await crypto.subtle.importKey(
+          "raw",
+          encoder.encode(password),
+          { name: "PBKDF2" },
+          false,
+          ["deriveBits"]
+        );
+        const derivedBits = await crypto.subtle.deriveBits(
+          {
+            name: "PBKDF2",
+            salt: saltBytes,
+            iterations,
+            hash: "SHA-256"
+          },
+          keyMaterial,
+          256
+        );
+        return bytesToHex(new Uint8Array(derivedBits));
+      }
+
+      function refreshAdminModeUI() {
+        const storedCred = loadStoredAdminCredential();
+        adminToggleBtn.setAttribute("aria-expanded", String(adminAccordionOpen));
+        adminAccordionBody.classList.toggle("is-open", adminAccordionOpen);
+
+        if (adminUnlocked && storedCred) {
+          adminStatusBadge.textContent = "Desbloqueado";
+          adminStatusBadge.classList.add("is-unlocked");
+          adminActiveUserLabel.textContent = `Sesión: ${storedCred.username}`;
+          adminSetupForm.style.display = "none";
+          adminLoginForm.style.display = "none";
+          adminControlsContainer.style.display = "flex";
+          repositionPhotoAdminBtn.style.display = "inline-block";
+        } else if (storedCred) {
+          adminStatusBadge.textContent = "Bloqueado";
+          adminStatusBadge.classList.remove("is-unlocked");
+          adminSetupForm.style.display = "none";
+          adminLoginForm.style.display = "flex";
+          adminControlsContainer.style.display = "none";
+          repositionPhotoAdminBtn.style.display = "none";
+        } else {
+          adminStatusBadge.textContent = "Configurar";
+          adminStatusBadge.classList.remove("is-unlocked");
+          adminSetupForm.style.display = "flex";
+          adminLoginForm.style.display = "none";
+          adminControlsContainer.style.display = "none";
+          repositionPhotoAdminBtn.style.display = "none";
+        }
+
+        document.querySelectorAll(".admin-only-delete").forEach((el) => {
+          el.style.display = adminUnlocked ? "" : "none";
+        });
+
+        renderAdminPhotosList();
+        renderAdminGiftsList();
+        requestAnimationFrame(updatePanelScrollHint);
+      }
+
+      adminToggleBtn.addEventListener("click", () => {
+        adminAccordionOpen = !adminAccordionOpen;
+        adminAuthError.textContent = "";
+        adminSetupError.textContent = "";
+        adminChangeCredsError.textContent = "";
+        refreshAdminModeUI();
+      });
+
+      adminSetupForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        adminSetupError.textContent = "";
+        const username = adminSetupUserInput.value.trim();
+        const pass = adminSetupPassInput.value;
+        const confirmPass = adminSetupPassConfirmInput.value;
+
+        if (username.length < 3) {
+          adminSetupError.textContent = "El usuario debe tener al menos 3 caracteres.";
+          return;
+        }
+        if (pass.length < 6) {
+          adminSetupError.textContent = "La contraseña debe tener al menos 6 caracteres.";
+          return;
+        }
+        if (pass !== confirmPass) {
+          adminSetupError.textContent = "Las contraseñas no coinciden.";
+          return;
+        }
+
+        try {
+          const saltHex = generateRandomSaltHex(16);
+          const iterations = 150000;
+          const hashHex = await derivePasswordHashHex(pass, saltHex, iterations);
+          await saveStoredAdminCredential({ username, saltHex, hashHex, iterations });
+
+          adminSetupUserInput.value = "";
+          adminSetupPassInput.value = "";
+          adminSetupPassConfirmInput.value = "";
+          adminUnlocked = true;
+          refreshAdminModeUI();
+          notifyToast("Credenciales guardadas en Supabase");
+        } catch (err) {
+          console.error(err);
+          const detail = err && err.message ? err.message : "Error desconocido al guardar";
+          adminSetupError.textContent = `No fue posible guardar la credencial en Supabase (${detail}).`;
+        }
+      });
+
+      adminLoginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        adminAuthError.textContent = "";
+        const storedCred = loadStoredAdminCredential();
+        if (!storedCred) {
+          refreshAdminModeUI();
+          return;
+        }
+
+        const enteredUser = adminLoginUserInput.value.trim();
+        const enteredPass = adminLoginPassInput.value;
+
+        if (!enteredUser || !enteredPass) {
+          adminAuthError.textContent = "Ingresa usuario y contraseña.";
+          return;
+        }
+
+        try {
+          const derivedHex = await derivePasswordHashHex(
+            enteredPass,
+            storedCred.saltHex,
+            storedCred.iterations
+          );
+          const userMatches = enteredUser === storedCred.username;
+          const passMatches = constantTimeEqualHex(derivedHex, storedCred.hashHex);
+
+          if (userMatches && passMatches) {
+            adminUnlocked = true;
+            adminLoginUserInput.value = "";
+            adminLoginPassInput.value = "";
+            adminAuthError.textContent = "";
+            refreshAdminModeUI();
+            notifyToast("Modo administrador desbloqueado");
+          } else {
+            adminUnlocked = false;
+            adminAuthError.textContent = "Usuario o contraseña incorrectos.";
+            refreshAdminModeUI();
+          }
+        } catch (_) {
+          adminAuthError.textContent = "Error al verificar la credencial.";
+        }
+      });
+
+      adminChangeCredsForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        adminChangeCredsError.textContent = "";
+
+        const storedCred = loadStoredAdminCredential();
+        if (!adminUnlocked || !storedCred) {
+          adminChangeCredsError.textContent = "Debes tener la sesión de administrador activa.";
+          return;
+        }
+
+        const nextUser = adminNewUserInput.value.trim() || storedCred.username;
+        const currentPass = adminCurrentPassInput.value;
+        const nextPass = adminNewPassInput.value;
+        const confirmNextPass = adminConfirmNewPassInput.value;
+
+        if (nextUser.length < 3) {
+          adminChangeCredsError.textContent = "El nombre de usuario debe tener al menos 3 caracteres.";
+          return;
+        }
+        if (!currentPass) {
+          adminChangeCredsError.textContent = "Ingresa tu contraseña actual para confirmar los cambios.";
+          return;
+        }
+        if (nextPass && nextPass.length < 6) {
+          adminChangeCredsError.textContent = "La nueva contraseña debe tener al menos 6 caracteres.";
+          return;
+        }
+        if (nextPass !== confirmNextPass) {
+          adminChangeCredsError.textContent = "La confirmación de la nueva contraseña no coincide.";
+          return;
+        }
+        if (nextUser === storedCred.username && !nextPass) {
+          adminChangeCredsError.textContent = "Escribe un nuevo usuario o una nueva contraseña para actualizar.";
+          return;
+        }
+
+        try {
+          const currentDerivedHex = await derivePasswordHashHex(
+            currentPass,
+            storedCred.saltHex,
+            storedCred.iterations
+          );
+          if (!constantTimeEqualHex(currentDerivedHex, storedCred.hashHex)) {
+            adminChangeCredsError.textContent = "La contraseña actual es incorrecta.";
+            return;
+          }
+
+          const updatedSaltHex = nextPass ? generateRandomSaltHex(16) : storedCred.saltHex;
+          const updatedIterations = 150000;
+          const updatedHashHex = nextPass
+            ? await derivePasswordHashHex(nextPass, updatedSaltHex, updatedIterations)
+            : storedCred.hashHex;
+
+          await saveStoredAdminCredential({
+            username: nextUser,
+            saltHex: updatedSaltHex,
+            hashHex: updatedHashHex,
+            iterations: updatedIterations
+          });
+
+          adminNewUserInput.value = "";
+          adminCurrentPassInput.value = "";
+          adminNewPassInput.value = "";
+          adminConfirmNewPassInput.value = "";
+          refreshAdminModeUI();
+          notifyToast(
+            nextPass
+              ? `Credenciales actualizadas en Supabase para "${nextUser}"`
+              : `Usuario actualizado en Supabase a "${nextUser}"`
+          );
+        } catch (err) {
+          console.error(err);
+          const detail = err && err.message ? err.message : "Error desconocido al actualizar";
+          adminChangeCredsError.textContent = `No fue posible actualizar las credenciales en Supabase (${detail}).`;
+        }
+      });
+
+      function lockAdminSession(silent = false) {
+        if (!adminUnlocked) return;
+        adminUnlocked = false;
+        adminAccordionOpen = false;
+        refreshAdminModeUI();
+        if (!silent) {
+          notifyToast("Modo administrador bloqueado");
+        }
+      }
+
+      lockAdminBtn.addEventListener("click", () => {
+        lockAdminSession(false);
+      });
+
+      resetAdminCredsBtn.addEventListener("click", async () => {
+        if (!adminUnlocked) return;
+        try {
+          await clearStoredAdminCredential();
+          adminUnlocked = false;
+          refreshAdminModeUI();
+          notifyToast("Credencial borrada en Supabase", "warn");
+        } catch (err) {
+          console.error(err);
+          notifyToast("Error al borrar credencial en Supabase", "err");
+        }
       });
 
       // =========================================================================
@@ -1000,11 +2075,6 @@
       const canvasEl = document.getElementById("sceneCanvas");
       const scene = new THREE.Scene();
       scene.fog = new THREE.FogExp2(DEFAULT_BG_HEX, 0.013);
-
-      const viewSize = {
-        width: window.innerWidth || 1280,
-        height: window.innerHeight || 720
-      };
 
       const camera = new THREE.PerspectiveCamera(42, viewSize.width / viewSize.height, 0.1, 200);
       const CAMERA_HOME = new THREE.Vector3(0, 4.7, 16.2);
@@ -1029,12 +2099,17 @@
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       applySRGB(renderer);
 
-      const outlineEffect = new OutlineEffect(renderer, {
-        defaultThickness: 0.0012,
-        defaultColor: new THREE.Color(0x16242b).toArray(),
-        defaultAlpha: 0.72,
-        defaultVisible: true
-      });
+      let outlineEffect = null;
+      try {
+        outlineEffect = new OutlineEffect(renderer, {
+          defaultThickness: 0.0012,
+          defaultColor: new THREE.Color(0x16242b).toArray(),
+          defaultAlpha: 0.72,
+          defaultVisible: true
+        });
+      } catch (_) {
+        outlineEffect = null;
+      }
 
       const controls = new OrbitControls(camera, canvasEl);
       controls.target.copy(TREE_FOCUS);
@@ -1248,7 +2323,7 @@
       }
 
       // =========================================================================
-      // FOCOS DE COLORES EN ESPIRAL CON PARPADEO / PULSO SUAVE
+      // FOCOS EN ESPIRAL: COLORES (1 A 20) Y 10 RITMOS DE ENCENDIDO / APAGADO
       // =========================================================================
       const bulbsGroup = new THREE.Group();
       treeGroup.add(bulbsGroup);
@@ -1256,7 +2331,148 @@
       const spiralBulbs = [];
       let bulbsEnabled = true;
       let bulbSpeed = 1.3;
-      const paletteHex = [0xff4d6d, 0xffbe0b, 0x4cc9f0, 0x80ed99, 0xff85a1, 0xffd166];
+      let bulbPattern = "smooth_wave";
+
+      const DEFAULT_BULB_COLORS = [
+        "#ff4d6d",
+        "#ffbe0b",
+        "#4cc9f0",
+        "#80ed99",
+        "#ff85a1",
+        "#ffd166",
+        "#a855f7",
+        "#fb7185",
+        "#38bdf8",
+        "#34d399",
+        "#f97316",
+        "#facc15",
+        "#ec4899",
+        "#818cf8",
+        "#2dd4bf",
+        "#f43f5e",
+        "#60a5fa",
+        "#a3e635",
+        "#c084fc",
+        "#fef08a"
+      ];
+
+      let bulbColorCount = 6;
+      let customBulbColors = DEFAULT_BULB_COLORS.slice();
+      let desiredSphereCount = 26;
+      let autoRotateEnabled = true;
+
+      const bulbColorCountNumber = document.getElementById("bulbColorCountNumber");
+      const bulbColorCountSlider = document.getElementById("bulbColorCountSlider");
+      const bulbColorPickersGrid = document.getElementById("bulbColorPickersGrid");
+      const bulbPatternSelect = document.getElementById("bulbPatternSelect");
+      const bulbsToggle = document.getElementById("bulbsToggle");
+      const bulbSpeedSlider = document.getElementById("bulbSpeedSlider");
+      const bulbSpeedReadout = document.getElementById("bulbSpeedReadout");
+      const autoRotateToggle = document.getElementById("autoRotateToggle");
+      const resetCameraBtn = document.getElementById("resetCameraBtn");
+
+      async function persistSettingsToSupabase() {
+        await sbUpsert(
+          "tree_settings",
+          [
+            {
+              room_id: TREE_ROOM_ID,
+              theme_mode: selectedThemeMode,
+              ribbon_text: currentRibbonText,
+              sphere_count: desiredSphereCount,
+              bulb_color_count: bulbColorCount,
+              bulb_colors: customBulbColors.slice(0, 20),
+              bulb_pattern: bulbPattern,
+              bulbs_enabled: bulbsEnabled,
+              bulb_speed: bulbSpeed,
+              auto_rotate: autoRotateEnabled,
+              updated_at: new Date().toISOString()
+            }
+          ],
+          "room_id"
+        );
+      }
+
+      function getActiveBulbColors() {
+        const active = customBulbColors.slice(0, bulbColorCount);
+        return active.length > 0 ? active : ["#ff4d6d"];
+      }
+
+      function applyBulbColorsToMeshes() {
+        const activeHexList = getActiveBulbColors();
+        const activeColors = activeHexList.map((hex) => new THREE.Color(hex));
+
+        for (let i = 0; i < spiralBulbs.length; i++) {
+          const b = spiralBulbs[i];
+          const cA = activeColors[i % activeColors.length];
+          const cB = activeColors[(i + 1) % activeColors.length];
+          b.colorA.copy(cA);
+          b.colorB.copy(cB);
+          b.mat.color.copy(cA);
+          b.mat.emissive.copy(cA);
+        }
+      }
+
+      function renderBulbColorPickers() {
+        bulbColorPickersGrid.innerHTML = "";
+        for (let i = 0; i < bulbColorCount; i++) {
+          const item = document.createElement("div");
+          item.className = "bulb-color-item";
+
+          const lbl = document.createElement("label");
+          lbl.htmlFor = `bulbColorInput-${i}`;
+          lbl.textContent = `Color ${i + 1}`;
+          lbl.style.cursor = "pointer";
+
+          const picker = document.createElement("input");
+          picker.id = `bulbColorInput-${i}`;
+          picker.type = "color";
+          picker.className = "bulb-color-picker";
+          picker.value = customBulbColors[i] || DEFAULT_BULB_COLORS[i % DEFAULT_BULB_COLORS.length];
+
+          picker.addEventListener("input", (e) => {
+            customBulbColors[i] = e.target.value;
+            applyBulbColorsToMeshes();
+            if (!isHydratingFromCloud) {
+              persistSettingsToSupabase().catch((err) => console.error(err));
+            }
+          });
+
+          item.appendChild(lbl);
+          item.appendChild(picker);
+          bulbColorPickersGrid.appendChild(item);
+        }
+        requestAnimationFrame(updatePanelScrollHint);
+      }
+
+      function setBulbColorCount(nextCount, skipCloudSync = false) {
+        const clamped = Math.max(1, Math.min(20, Math.round(Number(nextCount) || 1)));
+        bulbColorCount = clamped;
+        bulbColorCountNumber.value = String(clamped);
+        bulbColorCountSlider.value = String(clamped);
+        renderBulbColorPickers();
+        applyBulbColorsToMeshes();
+        if (!skipCloudSync && !isHydratingFromCloud) {
+          persistSettingsToSupabase().catch((err) => console.error(err));
+        }
+      }
+
+      bulbColorCountSlider.addEventListener("input", (e) => {
+        setBulbColorCount(e.target.value);
+      });
+
+      bulbColorCountNumber.addEventListener("change", (e) => {
+        setBulbColorCount(e.target.value);
+      });
+
+      bulbPatternSelect.addEventListener("change", (e) => {
+        bulbPattern = e.target.value;
+        const labelText = e.target.options[e.target.selectedIndex]?.text || bulbPattern;
+        notifyToast(`Ritmo de focos: ${labelText}`);
+        if (!isHydratingFromCloud) {
+          persistSettingsToSupabase().catch((err) => console.error(err));
+        }
+      });
 
       function buildSpiralBulbs() {
         bulbsGroup.clear();
@@ -1271,6 +2487,8 @@
           metalness: 0.65
         });
 
+        const initialColors = getActiveBulbColors();
+
         for (let i = 0; i < count; i++) {
           const frac = i / (count - 1);
           const t = 0.25 + frac * 0.69;
@@ -1278,12 +2496,12 @@
           const r = getFoliageRadius(t) * 0.97 + 0.1;
           const y = getTreeY(t);
 
-          const c1 = paletteHex[i % paletteHex.length];
-          const c2 = paletteHex[(i + 2) % paletteHex.length];
+          const hex1 = initialColors[i % initialColors.length];
+          const hex2 = initialColors[(i + 1) % initialColors.length];
 
           const mat = new THREE.MeshStandardMaterial({
-            color: c1,
-            emissive: new THREE.Color(c1),
+            color: hex1,
+            emissive: new THREE.Color(hex1),
             emissiveIntensity: 1.45,
             roughness: 0.22,
             metalness: 0.15
@@ -1298,11 +2516,73 @@
 
           bulbsGroup.add(bulb);
           spiralBulbs.push({
+            index: i,
+            frac,
             mat,
-            colorA: new THREE.Color(c1),
-            colorB: new THREE.Color(c2),
+            colorA: new THREE.Color(hex1),
+            colorB: new THREE.Color(hex2),
             phase: i * 0.37
           });
+        }
+      }
+
+      function computeBulbPulse(b, elapsed, totalCount) {
+        const w = elapsed * bulbSpeed;
+        const idx = b.index;
+
+        switch (bulbPattern) {
+          case "classic_blink": {
+            const on = Math.sin(w * 4.2 + (idx % 2) * Math.PI) > 0;
+            return { mix: on ? 0 : 1, intensity: on ? 1.85 : 0.18 };
+          }
+          case "spiral_chase": {
+            const wave = 0.5 + 0.5 * Math.sin(w * 4.5 - idx * 0.45);
+            return { mix: 1 - wave, intensity: 0.22 + Math.pow(wave, 2.2) * 1.95 };
+          }
+          case "alternating_pairs": {
+            const pairGroup = Math.floor(idx / 2) % 2;
+            const on = Math.sin(w * 3.4 + pairGroup * Math.PI) > 0;
+            return { mix: on ? 0 : 1, intensity: on ? 1.8 : 0.2 };
+          }
+          case "double_heartbeat": {
+            const cycle = (w * 1.45 + b.phase * 0.15) % 1;
+            const beat1 = Math.exp(-Math.pow((cycle - 0.18) / 0.06, 2));
+            const beat2 = Math.exp(-Math.pow((cycle - 0.36) / 0.06, 2));
+            const pulse = Math.min(1, beat1 + beat2 * 0.85);
+            return { mix: 1 - pulse, intensity: 0.25 + pulse * 1.85 };
+          }
+          case "strobe_spark": {
+            const flash = Math.sin(w * 11.5) > 0.35 ? 1 : 0;
+            return { mix: (idx % 3) / 3, intensity: flash ? 2.1 : 0.15 };
+          }
+          case "twinkle_random": {
+            const tVal = 0.5 + 0.5 * Math.sin(w * 6.0 + b.phase * 7.13);
+            const sparkle = Math.pow(tVal, 3.0);
+            return { mix: 0.5 - 0.5 * Math.cos(w * 2.0 + b.phase), intensity: 0.25 + sparkle * 1.95 };
+          }
+          case "slow_breathing": {
+            const breath = 0.5 - 0.5 * Math.cos(w * 1.6);
+            return { mix: breath * 0.6, intensity: 0.35 + breath * 1.35 };
+          }
+          case "ping_pong_wave": {
+            const ping = Math.abs(((w * 0.45) % 2) - 1);
+            const dist = Math.abs(b.frac - ping);
+            const band = Math.max(0, 1 - dist * 5.5);
+            return { mix: 1 - band, intensity: 0.24 + band * 1.85 };
+          }
+          case "festive_blocks": {
+            const blockSize = 8;
+            const activeBlock = Math.floor(w * 2.6) % Math.max(1, Math.ceil(totalCount / blockSize));
+            const myBlock = Math.floor(idx / blockSize);
+            const isActive = myBlock === activeBlock;
+            return { mix: isActive ? 0 : 0.75, intensity: isActive ? 1.95 : 0.25 };
+          }
+          case "smooth_wave":
+          default: {
+            const tMix = 0.5 - 0.5 * Math.cos(w * 2.4 + b.phase);
+            const pulse = 0.62 + 0.62 * (0.5 + 0.5 * Math.sin(w * 3.5 + b.phase));
+            return { mix: tMix, intensity: 1.45 * pulse };
+          }
         }
       }
 
@@ -1347,7 +2627,7 @@
         ribbonCtx.textBaseline = "middle";
         ribbonCtx.textAlign = "left";
 
-        const segmentText = `${RIBBON_TEXT}      ✦      `;
+        const segmentText = `${currentRibbonText}      ✦      `;
         const span = Math.max(1600, ribbonCtx.measureText(segmentText).width);
 
         for (let x = -span; x < w + span * 2; x += span) {
@@ -1370,8 +2650,6 @@
         const steps = 260;
         const turns = 3.2;
 
-        // En sentido horario visto desde arriba (angle negativo) para que, al mirar el frente del árbol,
-        // el parámetro s de la curva avance estrictamente de izquierda (-X) a derecha (+X)
         for (let i = 0; i <= steps; i++) {
           const u = i / steps;
           const t = 0.89 - u * 0.62;
@@ -1438,7 +2716,7 @@
       }
 
       // =========================================================================
-      // ESFERAS CLÁSICAS ALEATORIAS + FOTOS PLANAS NÍTIDAS (SIN EJEMPLOS AL CARGAR)
+      // ESFERAS CLÁSICAS AJUSTABLES + FOTOS PLANAS NÍTIDAS (SUPABASE STORAGE + DB)
       // =========================================================================
       const classicSpheresGroup = new THREE.Group();
       const flatPhotosGroup = new THREE.Group();
@@ -1446,18 +2724,20 @@
       treeGroup.add(flatPhotosGroup);
 
       const photoUploadInput = document.getElementById("photoUploadInput");
-      const shufflePhotosBtn = document.getElementById("shufflePhotosBtn");
-      const clearPhotosBtn = document.getElementById("clearPhotosBtn");
+      const shufflePhotosAdminBtn = document.getElementById("shufflePhotosAdminBtn");
+      const clearPhotosAdminBtn = document.getElementById("clearPhotosAdminBtn");
       const photoThumbsGrid = document.getElementById("photoThumbsGrid");
       const placedOrnamentsCount = document.getElementById("placedOrnamentsCount");
+      const spheresCountLabel = document.getElementById("spheresCountLabel");
       const badgePhotos = document.getElementById("badgePhotos");
       const photoModeLabel = document.getElementById("photoModeLabel");
+      const sphereCountSlider = document.getElementById("sphereCountSlider");
+      const sphereCountNumber = document.getElementById("sphereCountNumber");
 
       const photoLightboxCard = document.getElementById("photoLightboxCard");
       const photoLightboxImg = document.getElementById("photoLightboxImg");
       const photoLightboxTitle = document.getElementById("photoLightboxTitle");
       const closePhotoLightboxBtn = document.getElementById("closePhotoLightboxBtn");
-      const repositionPhotoBtn = document.getElementById("repositionPhotoBtn");
 
       const CLASSIC_BAUBLE_COLORS = [
         0xd92638,
@@ -1467,14 +2747,13 @@
         0xd8dee9
       ];
 
-      // Inicia vacío (sin fotos de ejemplo)
       let photoDecorations = [];
       let selectedPhotoId = null;
 
-      function buildFlatPhotoTexture(img) {
+      function buildFlatPhotoTexture(sourceImg) {
         const maxSide = 1280;
-        let w = img.naturalWidth || img.width || 800;
-        let h = img.naturalHeight || img.height || 800;
+        let w = sourceImg.naturalWidth || sourceImg.width || 800;
+        let h = sourceImg.naturalHeight || sourceImg.height || 800;
         if (w > maxSide || h > maxSide) {
           const scale = Math.min(maxSide / w, maxSide / h);
           w = Math.max(256, Math.round(w * scale));
@@ -1487,9 +2766,10 @@
         const ctx = c.getContext("2d");
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(img, 0, 0, w, h);
+        ctx.drawImage(sourceImg, 0, 0, w, h);
 
         const tex = new THREE.CanvasTexture(c);
+        tex.flipY = true;
         tex.magFilter = THREE.LinearFilter;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         applySRGB(tex);
@@ -1499,10 +2779,54 @@
         return { texture: tex, aspect: w / h };
       }
 
+      async function loadUprightImageFromFile(file) {
+        return await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const image = new Image();
+            image.onload = () => resolve(image);
+            image.onerror = reject;
+            image.src = reader.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function loadUprightImageFromUrl(url) {
+        return await new Promise((resolve, reject) => {
+          const image = new Image();
+          image.crossOrigin = "anonymous";
+          image.onload = () => resolve(image);
+          image.onerror = reject;
+          image.src = url;
+        });
+      }
+
+      function imageSourceToDataUrl(sourceImg, maxThumbSide = 640) {
+        let w = sourceImg.naturalWidth || sourceImg.width || 400;
+        let h = sourceImg.naturalHeight || sourceImg.height || 400;
+        if (w > maxThumbSide || h > maxThumbSide) {
+          const scale = Math.min(maxThumbSide / w, maxThumbSide / h);
+          w = Math.max(128, Math.round(w * scale));
+          h = Math.max(128, Math.round(h * scale));
+        }
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(sourceImg, 0, 0, w, h);
+        return c.toDataURL("image/jpeg", 0.9);
+      }
+
       function rebuildClassicSpheres() {
         classicSpheresGroup.clear();
 
-        const sphereCount = 26;
+        const sphereCount = Math.max(0, Math.min(60, desiredSphereCount));
+        if (spheresCountLabel) spheresCountLabel.textContent = String(sphereCount);
+        if (sphereCountSlider) sphereCountSlider.value = String(sphereCount);
+        if (sphereCountNumber) sphereCountNumber.value = String(sphereCount);
+
         const capMat = new THREE.MeshStandardMaterial({
           color: 0xf7ca44,
           roughness: 0.22,
@@ -1530,7 +2854,7 @@
             const y = getTreeY(t);
             const candidate = new THREE.Vector3(Math.cos(angle) * radTree, y, Math.sin(angle) * radTree);
 
-            const tooClose = placedPositions.some((prev) => prev.distanceTo(candidate) < 0.62);
+            const tooClose = placedPositions.some((prev) => prev.distanceTo(candidate) < 0.52);
             pos = candidate;
             if (!tooClose) break;
           }
@@ -1548,6 +2872,23 @@
           classicSpheresGroup.add(bauble);
         }
       }
+
+      function setSphereCount(nextCount, skipCloudSync = false) {
+        desiredSphereCount = Math.max(0, Math.min(60, Math.round(Number(nextCount) || 0)));
+        rebuildClassicSpheres();
+        requestAnimationFrame(updatePanelScrollHint);
+        if (!skipCloudSync && !isHydratingFromCloud) {
+          persistSettingsToSupabase().catch((err) => console.error(err));
+        }
+      }
+
+      sphereCountSlider.addEventListener("input", (e) => {
+        setSphereCount(e.target.value);
+      });
+
+      sphereCountNumber.addEventListener("change", (e) => {
+        setSphereCount(e.target.value);
+      });
 
       function rebuildFlatPhotoOrnaments() {
         flatPhotosGroup.clear();
@@ -1577,47 +2918,72 @@
           let pos = new THREE.Vector3();
           let angle = 0;
 
-          for (let attempt = 0; attempt < 40; attempt++) {
-            const t = 0.28 + Math.random() * 0.56;
-            const a = Math.random() * Math.PI * 2;
-            const r = getFoliageRadius(t) * 1.02 + 0.26;
-            const y = getTreeY(t);
-            const candidate = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+          if (
+            typeof photo.pos_t === "number" &&
+            typeof photo.pos_angle === "number" &&
+            !Number.isNaN(photo.pos_t) &&
+            !Number.isNaN(photo.pos_angle)
+          ) {
+            angle = photo.pos_angle;
+            const r = getFoliageRadius(photo.pos_t) * 1.06 + 0.44;
+            pos = new THREE.Vector3(Math.cos(angle) * r, getTreeY(photo.pos_t), Math.sin(angle) * r);
+          } else {
+            for (let attempt = 0; attempt < 45; attempt++) {
+              const t = 0.28 + Math.random() * 0.56;
+              const a = Math.random() * Math.PI * 2;
+              const r = getFoliageRadius(t) * 1.06 + 0.44;
+              const y = getTreeY(t);
+              const candidate = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
 
-            const tooClose = placedPhotoPos.some((prev) => prev.distanceTo(candidate) < 0.92);
-            pos = candidate;
-            angle = a;
-            if (!tooClose) break;
+              const tooClose = placedPhotoPos.some((prev) => prev.distanceTo(candidate) < 0.95);
+              pos = candidate;
+              angle = a;
+              photo.pos_t = t;
+              photo.pos_angle = a;
+              if (!tooClose) break;
+            }
           }
           placedPhotoPos.push(pos);
 
+          const yaw = Math.atan2(pos.x, pos.z);
           cardGroup.position.copy(pos);
-
-          const outward = new THREE.Vector3(pos.x, 0.14, pos.z).normalize();
-          cardGroup.lookAt(pos.clone().add(outward));
+          cardGroup.rotation.order = "YXZ";
+          cardGroup.rotation.set(0, yaw, 0);
+          cardGroup.scale.set(1, 1, 1);
+          cardGroup.renderOrder = 12;
 
           const frameMesh = new THREE.Mesh(
-            new THREE.BoxGeometry(photoW + border * 2, photoH + border * 2, 0.036),
+            new THREE.BoxGeometry(photoW + border * 2, photoH + border * 2, 0.042),
             frameMat
           );
           frameMesh.castShadow = true;
+          frameMesh.renderOrder = 13;
           frameMesh.userData.photoId = photo.id;
           cardGroup.add(frameMesh);
+
+          photo.texture.flipY = true;
+          photo.texture.rotation = 0;
+          photo.texture.center.set(0.5, 0.5);
+          photo.texture.needsUpdate = true;
 
           const photoPlane = new THREE.Mesh(
             new THREE.PlaneGeometry(photoW, photoH),
             new THREE.MeshBasicMaterial({
               map: photo.texture,
-              side: THREE.DoubleSide,
+              side: THREE.FrontSide,
               toneMapped: false
             })
           );
-          photoPlane.position.z = 0.022;
+          photoPlane.position.z = 0.026;
+          photoPlane.rotation.set(0, 0, 0);
+          photoPlane.scale.set(1, 1, 1);
+          photoPlane.renderOrder = 14;
           photoPlane.userData.photoId = photo.id;
           cardGroup.add(photoPlane);
 
           const hanger = new THREE.Mesh(hangerGeo, hangerMat);
           hanger.position.y = photoH * 0.5 + border + 0.08;
+          hanger.renderOrder = 13;
           hanger.userData.photoId = photo.id;
           cardGroup.add(hanger);
 
@@ -1640,7 +3006,167 @@
         photoLightboxImg.src = item.dataUrl;
         photoLightboxTitle.textContent = item.name || "Fotografía";
         photoLightboxCard.classList.add("is-open");
+        repositionPhotoAdminBtn.style.display = adminUnlocked ? "inline-block" : "none";
         refreshPhotoUI();
+      }
+
+      const adminPhotosListContainer = document.getElementById("adminPhotosListContainer");
+      const adminGiftsListContainer = document.getElementById("adminGiftsListContainer");
+
+      async function removeSinglePhotoById(photoId) {
+        if (!adminUnlocked) return;
+        const target = photoDecorations.find((p) => p.id === photoId);
+        if (!target) return;
+
+        try {
+          await sbDelete("tree_photos", `id=eq.${encodeURIComponent(photoId)}`);
+          if (target.storagePath) {
+            await sbRemoveStorageObject(target.storagePath);
+          }
+          if (target.texture) target.texture.dispose();
+          photoDecorations = photoDecorations.filter((item) => item.id !== photoId);
+          if (selectedPhotoId === photoId) closePhotoLightbox();
+          refreshPhotoUI();
+          rebuildFlatPhotoOrnaments();
+          notifyToast(`Foto "${target.name || "sin título"}" eliminada en Supabase`, "warn");
+        } catch (err) {
+          console.error(err);
+          notifyToast("Error al eliminar foto en Supabase", "err");
+        }
+      }
+
+      async function removeAllPhotos() {
+        if (!adminUnlocked) return;
+        try {
+          const paths = photoDecorations.map((p) => p.storagePath).filter(Boolean);
+          await sbDelete("tree_photos", `room_id=eq.${encodeURIComponent(TREE_ROOM_ID)}`);
+          for (const p of paths) {
+            await sbRemoveStorageObject(p);
+          }
+          photoDecorations.forEach((p) => p.texture && p.texture.dispose());
+          photoDecorations = [];
+          closePhotoLightbox();
+          refreshPhotoUI();
+          rebuildFlatPhotoOrnaments();
+          notifyToast("Todas las fotos eliminadas en Supabase", "warn");
+        } catch (err) {
+          console.error(err);
+          notifyToast("Error al eliminar fotos en Supabase", "err");
+        }
+      }
+
+      function renderAdminPhotosList() {
+        if (!adminPhotosListContainer) return;
+        adminPhotosListContainer.innerHTML = "";
+
+        if (!adminUnlocked) return;
+
+        if (photoDecorations.length === 0) {
+          const li = document.createElement("li");
+          li.className = "saved-card";
+          li.innerHTML = `<span class="muted" style="font-size: 11px; text-align: center;">No hay fotos colocadas en el árbol.</span>`;
+          adminPhotosListContainer.appendChild(li);
+          return;
+        }
+
+        photoDecorations.forEach((photo, idx) => {
+          const li = document.createElement("li");
+          li.className = "gift-list-item";
+
+          const thumb = document.createElement("img");
+          thumb.src = photo.dataUrl;
+          thumb.alt = photo.name || `Foto ${idx + 1}`;
+          thumb.className = "admin-photo-thumb";
+
+          const info = document.createElement("div");
+          info.className = "gift-open-trigger";
+          info.style.cursor = "default";
+          info.innerHTML = `
+            <div class="gift-sender-label">Foto ${idx + 1}: ${photo.name || "Imagen"}</div>
+            <div class="gift-preview-label">Adorno plano en árbol</div>
+          `;
+
+          const removeOneBtn = document.createElement("button");
+          removeOneBtn.type = "button";
+          removeOneBtn.className = "mini-btn danger";
+          removeOneBtn.textContent = "Quitar esta";
+          removeOneBtn.addEventListener("click", () => removeSinglePhotoById(photo.id));
+
+          li.appendChild(thumb);
+          li.appendChild(info);
+          li.appendChild(removeOneBtn);
+          adminPhotosListContainer.appendChild(li);
+        });
+      }
+
+      async function removeSingleGiftById(giftId) {
+        if (!adminUnlocked) return;
+        const target = giftItems.find((g) => g.id === giftId);
+        if (!target) return;
+        try {
+          await sbDelete("tree_gifts", `id=eq.${encodeURIComponent(giftId)}`);
+          giftItems = giftItems.filter((g) => g.id !== giftId);
+          rebuildGiftBoxes();
+          renderGiftListUI();
+          renderAdminGiftsList();
+          notifyToast(`Caja de regalo de "${target.sender}" eliminada en Supabase`, "warn");
+        } catch (err) {
+          console.error(err);
+          notifyToast("Error al eliminar caja en Supabase", "err");
+        }
+      }
+
+      async function removeAllGifts() {
+        if (!adminUnlocked) return;
+        try {
+          await sbDelete("tree_gifts", `room_id=eq.${encodeURIComponent(TREE_ROOM_ID)}`);
+          giftItems = [];
+          rebuildGiftBoxes();
+          renderGiftListUI();
+          renderAdminGiftsList();
+          notifyToast("Todas las cajas eliminadas en Supabase", "warn");
+        } catch (err) {
+          console.error(err);
+          notifyToast("Error al eliminar cajas en Supabase", "err");
+        }
+      }
+
+      function renderAdminGiftsList() {
+        if (!adminGiftsListContainer) return;
+        adminGiftsListContainer.innerHTML = "";
+
+        if (!adminUnlocked) return;
+
+        if (giftItems.length === 0) {
+          const li = document.createElement("li");
+          li.className = "saved-card";
+          li.innerHTML = `<span class="muted" style="font-size: 11px; text-align: center;">No hay cajas de regalo colocadas.</span>`;
+          adminGiftsListContainer.appendChild(li);
+          return;
+        }
+
+        giftItems.forEach((item, idx) => {
+          const li = document.createElement("li");
+          li.className = "gift-list-item";
+
+          const info = document.createElement("div");
+          info.className = "gift-open-trigger";
+          info.style.cursor = "default";
+          info.innerHTML = `
+            <div class="gift-sender-label">Caja ${idx + 1}: ${item.sender}</div>
+            <div class="gift-preview-label">${item.message}</div>
+          `;
+
+          const removeOneGiftBtn = document.createElement("button");
+          removeOneGiftBtn.type = "button";
+          removeOneGiftBtn.className = "mini-btn danger";
+          removeOneGiftBtn.textContent = "Quitar esta";
+          removeOneGiftBtn.addEventListener("click", () => removeSingleGiftById(item.id));
+
+          li.appendChild(info);
+          li.appendChild(removeOneGiftBtn);
+          adminGiftsListContainer.appendChild(li);
+        });
       }
 
       function closePhotoLightbox() {
@@ -1651,10 +3177,28 @@
 
       closePhotoLightboxBtn.addEventListener("click", closePhotoLightbox);
 
-      repositionPhotoBtn.addEventListener("click", () => {
-        if (!photoDecorations.length) return;
+      repositionPhotoAdminBtn.addEventListener("click", async () => {
+        if (!adminUnlocked || !photoDecorations.length) return;
+        photoDecorations.forEach((p) => {
+          p.pos_t = 0.28 + Math.random() * 0.56;
+          p.pos_angle = Math.random() * Math.PI * 2;
+        });
         rebuildFlatPhotoOrnaments();
-        notifyToast("Adornos fotográficos reubicados");
+        await sbUpsert(
+          "tree_photos",
+          photoDecorations.map((p) => ({
+            id: p.id,
+            room_id: TREE_ROOM_ID,
+            name: p.name,
+            image_url: p.dataUrl,
+            storage_path: p.storagePath || null,
+            aspect: p.aspect,
+            pos_t: p.pos_t,
+            pos_angle: p.pos_angle
+          })),
+          "id"
+        ).catch((err) => console.error(err));
+        notifyToast("Adornos fotográficos reubicados y sincronizados");
       });
 
       function refreshPhotoUI() {
@@ -1671,10 +3215,13 @@
           emptyNote.style.textAlign = "center";
           emptyNote.textContent = "Sube imágenes para colocar cuadros planos en el árbol.";
           photoThumbsGrid.appendChild(emptyNote);
+          renderAdminPhotosList();
+          requestAnimationFrame(updatePanelScrollHint);
           return;
         }
 
         photoModeLabel.textContent = `${photoDecorations.length} foto${photoDecorations.length === 1 ? "" : "s"} en el árbol`;
+        renderAdminPhotosList();
 
         photoDecorations.forEach((photo) => {
           const wrap = document.createElement("div");
@@ -1691,22 +3238,22 @@
 
           const rm = document.createElement("button");
           rm.type = "button";
-          rm.className = "photo-thumb-remove";
+          rm.className = "photo-thumb-remove admin-only-delete";
           rm.textContent = "✕";
-          rm.title = "Quitar foto";
+          rm.title = "Eliminar foto (solo administrador)";
+          rm.style.display = adminUnlocked ? "" : "none";
           rm.addEventListener("click", (ev) => {
             ev.stopPropagation();
-            if (photo.texture) photo.texture.dispose();
-            photoDecorations = photoDecorations.filter((item) => item.id !== photo.id);
-            if (selectedPhotoId === photo.id) closePhotoLightbox();
-            refreshPhotoUI();
-            rebuildFlatPhotoOrnaments();
-            notifyToast("Foto eliminada", "warn");
+            if (!adminUnlocked) return;
+            removeSinglePhotoById(photo.id);
           });
           wrap.appendChild(rm);
 
           photoThumbsGrid.appendChild(wrap);
         });
+
+        renderAdminPhotosList();
+        requestAnimationFrame(updatePanelScrollHint);
       }
 
       photoUploadInput.addEventListener("change", async (event) => {
@@ -1717,30 +3264,50 @@
         for (const file of files) {
           if (!file.type.startsWith("image/")) continue;
           try {
-            const dataUrl = await new Promise((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(reader.result);
-              reader.onerror = reject;
-              reader.readAsDataURL(file);
-            });
-
-            const img = await new Promise((resolve, reject) => {
-              const image = new Image();
-              image.onload = () => resolve(image);
-              image.onerror = reject;
-              image.src = dataUrl;
-            });
-
+            const photoId = `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+            const uploaded = await sbUploadPhotoFile(file, photoId);
+            const img = await loadUprightImageFromFile(file);
+            const dataUrl = uploaded.publicUrl;
             const built = buildFlatPhotoTexture(img);
-            newlyAdded.push({
-              id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            if (typeof img.close === "function") {
+              try { img.close(); } catch (_) {}
+            }
+
+            const pos_t = 0.28 + Math.random() * 0.56;
+            const pos_angle = Math.random() * Math.PI * 2;
+
+            const record = {
+              id: photoId,
               name: file.name,
               dataUrl,
+              storagePath: uploaded.objectPath,
               aspect: built.aspect,
+              pos_t,
+              pos_angle,
               texture: built.texture
-            });
+            };
+
+            await sbUpsert(
+              "tree_photos",
+              [
+                {
+                  id: record.id,
+                  room_id: TREE_ROOM_ID,
+                  name: record.name,
+                  image_url: record.dataUrl,
+                  storage_path: record.storagePath,
+                  aspect: record.aspect,
+                  pos_t: record.pos_t,
+                  pos_angle: record.pos_angle
+                }
+              ],
+              "id"
+            );
+
+            newlyAdded.push(record);
           } catch (err) {
-            console.error("Error procesando foto:", err);
+            console.error("Error procesando/subiendo foto a Supabase:", err);
+            notifyToast("Error al subir foto a Supabase", "err");
           }
         }
 
@@ -1749,27 +3316,41 @@
           photoDecorations = photoDecorations.concat(newlyAdded);
           refreshPhotoUI();
           rebuildFlatPhotoOrnaments();
-          notifyToast(
-            `${newlyAdded.length} foto${newlyAdded.length === 1 ? "" : "s"} colocada${newlyAdded.length === 1 ? "" : "s"} en el árbol`
+          completeGuestContributionAndShowTree(
+            `${newlyAdded.length} foto${newlyAdded.length === 1 ? "" : "s"} guardada${newlyAdded.length === 1 ? "" : "s"} en Supabase`
           );
-        } else {
-          notifyToast("No se pudo leer la imagen seleccionada", "err");
         }
       });
 
-      shufflePhotosBtn.addEventListener("click", () => {
+      shufflePhotosAdminBtn.addEventListener("click", async () => {
+        if (!adminUnlocked) return;
         rebuildClassicSpheres();
+        photoDecorations.forEach((p) => {
+          p.pos_t = 0.28 + Math.random() * 0.56;
+          p.pos_angle = Math.random() * Math.PI * 2;
+        });
         rebuildFlatPhotoOrnaments();
-        notifyToast("Esferas y adornos reubicados");
+        if (photoDecorations.length > 0) {
+          await sbUpsert(
+            "tree_photos",
+            photoDecorations.map((p) => ({
+              id: p.id,
+              room_id: TREE_ROOM_ID,
+              name: p.name,
+              image_url: p.dataUrl,
+              storage_path: p.storagePath || null,
+              aspect: p.aspect,
+              pos_t: p.pos_t,
+              pos_angle: p.pos_angle
+            })),
+            "id"
+          ).catch((err) => console.error(err));
+        }
+        notifyToast("Esferas y adornos reubicados en Supabase");
       });
 
-      clearPhotosBtn.addEventListener("click", () => {
-        photoDecorations.forEach((p) => p.texture && p.texture.dispose());
-        photoDecorations = [];
-        closePhotoLightbox();
-        refreshPhotoUI();
-        rebuildFlatPhotoOrnaments();
-        notifyToast("Fotos quitadas del árbol", "warn");
+      clearPhotosAdminBtn.addEventListener("click", () => {
+        removeAllPhotos();
       });
 
       // =========================================================================
@@ -1786,34 +3367,19 @@
         { box: 0xd46a2e, ribbon: 0xfff3b0 }
       ];
 
-      // Inicia vacío (sin cajas de regalo de ejemplo)
       let giftItems = [];
-
       let savedItems = [];
-      try {
-        const rawSaved = localStorage.getItem(SAVED_STORAGE_KEY);
-        if (rawSaved) {
-          const parsed = JSON.parse(rawSaved);
-          if (Array.isArray(parsed)) savedItems = parsed;
-        }
-      } catch (_) {}
-
-      function saveCollectionToStorage() {
-        try {
-          localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(savedItems));
-        } catch (_) {}
-      }
 
       const createGiftForm = document.getElementById("createGiftForm");
       const giftSenderInput = document.getElementById("giftSenderInput");
       const giftMessageInput = document.getElementById("giftMessageInput");
       const giftsListContainer = document.getElementById("giftsListContainer");
       const badgeGifts = document.getElementById("badgeGifts");
-      const clearGiftsBtn = document.getElementById("clearGiftsBtn");
+      const clearGiftsAdminBtn = document.getElementById("clearGiftsAdminBtn");
 
       const savedListContainer = document.getElementById("savedListContainer");
       const badgeSaved = document.getElementById("badgeSaved");
-      const clearSavedBtn = document.getElementById("clearSavedBtn");
+      const clearSavedAdminBtn = document.getElementById("clearSavedAdminBtn");
 
       function makeNameTagTexture(sender) {
         const c = document.createElement("canvas");
@@ -1884,7 +3450,6 @@
           ctx.fillText(ln, 320, startY + index * lineHeight);
         });
 
-        // Acción integrada en la parte inferior de la tarjeta del resorte para guardar con un clic
         const btnW = 360;
         const btnH = 54;
         const btnX = (640 - btnW) * 0.5;
@@ -2054,23 +3619,42 @@
         renderGiftListUI();
       }
 
-      function saveGiftMessage(item) {
+      async function saveGiftMessage(item) {
         if (!item) return;
         const duplicate = savedItems.some(
           (entry) => entry.sender === item.sender && entry.message === item.message
         );
         if (!duplicate) {
-          savedItems.unshift({
+          const entry = {
             id: `saved-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             sender: item.sender,
             message: item.message,
             dateLabel: new Date().toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })
-          });
-          saveCollectionToStorage();
-          renderSavedListUI();
+          };
+          try {
+            await sbUpsert(
+              "tree_saved_messages",
+              [
+                {
+                  id: entry.id,
+                  room_id: TREE_ROOM_ID,
+                  sender: entry.sender,
+                  message: entry.message,
+                  date_label: entry.dateLabel
+                }
+              ],
+              "id"
+            );
+            savedItems.unshift(entry);
+            renderSavedListUI();
+          } catch (err) {
+            console.error(err);
+            notifyToast("Error al guardar mensaje en Supabase", "err");
+            return;
+          }
         }
         refreshSpringCardTexture(item);
-        notifyToast(`Mensaje de ${item.sender} guardado`);
+        notifyToast(`Mensaje de ${item.sender} guardado en Supabase`);
       }
 
       function renderGiftListUI() {
@@ -2082,6 +3666,8 @@
           li.className = "saved-card";
           li.innerHTML = `<span class="muted" style="font-size: 12px; text-align: center;">Aún no hay cajas de regalo colocadas.</span>`;
           giftsListContainer.appendChild(li);
+          renderAdminGiftsList();
+          requestAnimationFrame(updatePanelScrollHint);
           return;
         }
 
@@ -2108,6 +3694,9 @@
           li.appendChild(saveBtn);
           giftsListContainer.appendChild(li);
         });
+
+        renderAdminGiftsList();
+        requestAnimationFrame(updatePanelScrollHint);
       }
 
       function renderSavedListUI() {
@@ -2119,6 +3708,7 @@
           li.className = "saved-card";
           li.innerHTML = `<span class="muted" style="font-size: 12px; text-align: center;">Aún no hay mensajes guardados.</span>`;
           savedListContainer.appendChild(li);
+          requestAnimationFrame(updatePanelScrollHint);
           return;
         }
 
@@ -2146,66 +3736,267 @@
             notifyToast("Mensaje guardado copiado");
           });
 
-          const delBtn = document.createElement("button");
-          delBtn.type = "button";
-          delBtn.className = "mini-btn danger";
-          delBtn.textContent = "Eliminar";
-          delBtn.addEventListener("click", () => {
-            savedItems = savedItems.filter((s) => s.id !== entry.id);
-            saveCollectionToStorage();
-            renderSavedListUI();
-            giftItems.forEach((g) => refreshSpringCardTexture(g));
-            notifyToast("Mensaje eliminado", "warn");
-          });
-
           actions.appendChild(copyBtn);
-          actions.appendChild(delBtn);
+
+          if (adminUnlocked) {
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "mini-btn danger admin-only-delete";
+            delBtn.textContent = "Eliminar";
+            delBtn.addEventListener("click", async () => {
+              if (!adminUnlocked) return;
+              try {
+                await sbDelete("tree_saved_messages", `id=eq.${encodeURIComponent(entry.id)}`);
+                savedItems = savedItems.filter((s) => s.id !== entry.id);
+                renderSavedListUI();
+                giftItems.forEach((g) => refreshSpringCardTexture(g));
+                notifyToast("Mensaje eliminado en Supabase", "warn");
+              } catch (err) {
+                console.error(err);
+                notifyToast("Error al eliminar mensaje en Supabase", "err");
+              }
+            });
+            actions.appendChild(delBtn);
+          }
 
           li.appendChild(top);
           li.appendChild(body);
           li.appendChild(actions);
           savedListContainer.appendChild(li);
         });
+
+        requestAnimationFrame(updatePanelScrollHint);
       }
 
-      createGiftForm.addEventListener("submit", (event) => {
+      createGiftForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         const sender = giftSenderInput.value.trim();
         const message = giftMessageInput.value.trim();
         if (!sender || !message) return;
 
-        giftItems.push({
+        const colorIdx = giftItems.length % GIFT_COLORS.length;
+        const newGift = {
           id: `gift-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           sender,
           message,
-          colors: GIFT_COLORS[giftItems.length % GIFT_COLORS.length],
+          colorIndex: colorIdx,
+          colors: GIFT_COLORS[colorIdx],
           opened: false,
           springAmount: 0
-        });
+        };
 
-        giftSenderInput.value = "";
-        giftMessageInput.value = "";
-        rebuildGiftBoxes();
-        renderGiftListUI();
-        notifyToast(`Caja de regalo colocada para ${sender}`);
+        try {
+          await sbUpsert(
+            "tree_gifts",
+            [
+              {
+                id: newGift.id,
+                room_id: TREE_ROOM_ID,
+                sender: newGift.sender,
+                message: newGift.message,
+                color_index: newGift.colorIndex
+              }
+            ],
+            "id"
+          );
+
+          giftSenderInput.value = "";
+          giftMessageInput.value = "";
+          giftItems.push(newGift);
+          rebuildGiftBoxes();
+          renderGiftListUI();
+          completeGuestContributionAndShowTree(`Regalo de ${sender} guardado en Supabase`);
+        } catch (err) {
+          console.error(err);
+          notifyToast("Error al colocar regalo en Supabase", "err");
+        }
       });
 
-      clearGiftsBtn.addEventListener("click", () => {
-        giftItems = [];
-        rebuildGiftBoxes();
-        renderGiftListUI();
-        notifyToast("Cajas de regalo limpiadas", "warn");
+      clearGiftsAdminBtn.addEventListener("click", () => {
+        removeAllGifts();
       });
 
-      clearSavedBtn.addEventListener("click", () => {
-        savedItems = [];
-        saveCollectionToStorage();
-        renderSavedListUI();
-        giftItems.forEach((g) => refreshSpringCardTexture(g));
-        notifyToast("Mensajes guardados vaciados", "warn");
+      clearSavedAdminBtn.addEventListener("click", async () => {
+        if (!adminUnlocked) return;
+        try {
+          await sbDelete("tree_saved_messages", `room_id=eq.${encodeURIComponent(TREE_ROOM_ID)}`);
+          savedItems = [];
+          renderSavedListUI();
+          giftItems.forEach((g) => refreshSpringCardTexture(g));
+          notifyToast("Mensajes guardados vaciados en Supabase", "warn");
+        } catch (err) {
+          console.error(err);
+          notifyToast("Error al vaciar mensajes en Supabase", "err");
+        }
       });
 
-      // Raycaster sobre cajas de regalo, tarjeta del resorte y adornos fotográficos planos en 3D
+      // =========================================================================
+      // HIDRATACIÓN INICIAL Y SINCRONIZACIÓN EN TIEMPO REAL DESDE SUPABASE
+      // =========================================================================
+      async function hydrateFromSupabase(showToastOnSync = false) {
+        isHydratingFromCloud = true;
+        try {
+          const [settingsRows, photoRows, giftRows, savedRows, adminRows] = await Promise.all([
+            sbSelect("tree_settings", `room_id=eq.${encodeURIComponent(TREE_ROOM_ID)}&limit=1`),
+            sbSelect("tree_photos", `room_id=eq.${encodeURIComponent(TREE_ROOM_ID)}&order=created_at.asc`),
+            sbSelect("tree_gifts", `room_id=eq.${encodeURIComponent(TREE_ROOM_ID)}&order=created_at.asc`),
+            sbSelect("tree_saved_messages", `room_id=eq.${encodeURIComponent(TREE_ROOM_ID)}&order=created_at.desc`),
+            sbSelect("tree_admin_auth", `room_id=eq.${encodeURIComponent(TREE_ROOM_ID)}&limit=1`)
+          ]);
+
+          if (Array.isArray(adminRows) && adminRows[0]) {
+            cloudAdminCredential = {
+              username: adminRows[0].username,
+              saltHex: adminRows[0].salt_hex,
+              hashHex: adminRows[0].hash_hex,
+              iterations: Number(adminRows[0].iterations) || 150000
+            };
+          } else {
+            cloudAdminCredential = null;
+            adminUnlocked = false;
+          }
+
+          if (Array.isArray(settingsRows) && settingsRows[0]) {
+            const s = settingsRows[0];
+            if (typeof s.ribbon_text === "string" && s.ribbon_text.trim()) {
+              currentRibbonText = s.ribbon_text.trim();
+            } else {
+              currentRibbonText = DEFAULT_RIBBON_TEXT;
+            }
+            if (ribbonTextAdminInput && document.activeElement !== ribbonTextAdminInput) {
+              ribbonTextAdminInput.value = currentRibbonText;
+            }
+            renderRibbonCanvas();
+            if (s.theme_mode === "light" || s.theme_mode === "dark" || s.theme_mode === "auto") {
+              selectedThemeMode = s.theme_mode;
+            }
+            if (typeof s.sphere_count === "number") {
+              desiredSphereCount = Math.max(0, Math.min(60, s.sphere_count));
+            }
+            if (Array.isArray(s.bulb_colors) && s.bulb_colors.length > 0) {
+              customBulbColors = DEFAULT_BULB_COLORS.map((def, i) => s.bulb_colors[i] || def);
+            }
+            if (typeof s.bulb_color_count === "number") {
+              bulbColorCount = Math.max(1, Math.min(20, s.bulb_color_count));
+            }
+            if (typeof s.bulb_pattern === "string" && s.bulb_pattern) {
+              bulbPattern = s.bulb_pattern;
+              bulbPatternSelect.value = bulbPattern;
+            }
+            if (typeof s.bulbs_enabled === "boolean") {
+              bulbsEnabled = s.bulbs_enabled;
+              bulbsToggle.checked = bulbsEnabled;
+              bulbsGroup.visible = bulbsEnabled;
+            }
+            if (typeof s.bulb_speed === "number") {
+              bulbSpeed = Math.max(0.2, Math.min(3.5, s.bulb_speed));
+              bulbSpeedSlider.value = String(bulbSpeed);
+              bulbSpeedReadout.textContent = `${bulbSpeed.toFixed(1)}x`;
+            }
+            if (typeof s.auto_rotate === "boolean") {
+              autoRotateEnabled = s.auto_rotate;
+              autoRotateToggle.checked = autoRotateEnabled;
+              controls.autoRotate = autoRotateEnabled;
+            }
+          }
+
+          applyThemeMode();
+          bulbColorCountNumber.value = String(bulbColorCount);
+          bulbColorCountSlider.value = String(bulbColorCount);
+          renderBulbColorPickers();
+          applyBulbColorsToMeshes();
+          rebuildClassicSpheres();
+
+          // Reconstruir fotos desde Supabase
+          const existingMap = new Map(photoDecorations.map((p) => [p.id, p]));
+          const nextPhotos = [];
+          for (const row of photoRows || []) {
+            const prev = existingMap.get(row.id);
+            if (prev && prev.dataUrl === row.image_url && prev.texture) {
+              prev.name = row.name || prev.name;
+              prev.aspect = Number(row.aspect) || prev.aspect;
+              prev.pos_t = typeof row.pos_t === "number" ? row.pos_t : prev.pos_t;
+              prev.pos_angle = typeof row.pos_angle === "number" ? row.pos_angle : prev.pos_angle;
+              prev.storagePath = row.storage_path || prev.storagePath;
+              nextPhotos.push(prev);
+              existingMap.delete(row.id);
+            } else {
+              try {
+                const img = await loadUprightImageFromUrl(row.image_url);
+                const built = buildFlatPhotoTexture(img);
+                nextPhotos.push({
+                  id: row.id,
+                  name: row.name || "Fotografía",
+                  dataUrl: row.image_url,
+                  storagePath: row.storage_path || null,
+                  aspect: Number(row.aspect) || built.aspect,
+                  pos_t: typeof row.pos_t === "number" ? row.pos_t : null,
+                  pos_angle: typeof row.pos_angle === "number" ? row.pos_angle : null,
+                  texture: built.texture
+                });
+              } catch (e) {
+                console.warn("No se pudo cargar imagen de Supabase:", row.image_url, e);
+              }
+            }
+          }
+          existingMap.forEach((oldPhoto) => {
+            if (oldPhoto.texture) oldPhoto.texture.dispose();
+          });
+          photoDecorations = nextPhotos;
+          if (selectedPhotoId && !photoDecorations.some((p) => p.id === selectedPhotoId)) {
+            closePhotoLightbox();
+          }
+
+          // Reconstruir mensajes guardados
+          savedItems = (savedRows || []).map((r) => ({
+            id: r.id,
+            sender: r.sender,
+            message: r.message,
+            dateLabel: r.date_label || ""
+          }));
+
+          // Reconstruir cajas de regalo preservando estado abierto/animación si existía
+          const prevGiftState = new Map(
+            giftItems.map((g) => [g.id, { opened: g.opened, springAmount: g.springAmount }])
+          );
+          giftItems = (giftRows || []).map((r, idx) => {
+            const cIdx = typeof r.color_index === "number" ? r.color_index : idx;
+            const prevSt = prevGiftState.get(r.id);
+            return {
+              id: r.id,
+              sender: r.sender,
+              message: r.message,
+              colorIndex: cIdx,
+              colors: GIFT_COLORS[Math.abs(cIdx) % GIFT_COLORS.length],
+              opened: prevSt ? prevSt.opened : false,
+              springAmount: prevSt ? prevSt.springAmount : 0
+            };
+          });
+
+          refreshPhotoUI();
+          rebuildFlatPhotoOrnaments();
+          rebuildGiftBoxes();
+          renderGiftListUI();
+          renderSavedListUI();
+          refreshAdminModeUI();
+
+          if (showToastOnSync) {
+            notifyToast("Sincronizado en tiempo real con Supabase");
+          }
+        } catch (err) {
+          console.error("Error sincronizando con Supabase:", err);
+          if (showToastOnSync) {
+            notifyToast("Aviso: revisa conexión/tablas en Supabase", "warn");
+          }
+        } finally {
+          isHydratingFromCloud = false;
+        }
+      }
+
+      const realtimeSync = new SupabaseRealtimeSync(() => {
+        hydrateFromSupabase(true).catch((err) => console.error(err));
+      });
+
       const raycaster = new THREE.Raycaster();
       const pointerNDC = new THREE.Vector2();
       let downXY = { x: 0, y: 0 };
@@ -2307,24 +4098,28 @@
       // =========================================================================
       // CONTROLES DE FOCOS, ROTACIÓN Y CÁMARA
       // =========================================================================
-      const bulbsToggle = document.getElementById("bulbsToggle");
-      const bulbSpeedSlider = document.getElementById("bulbSpeedSlider");
-      const bulbSpeedReadout = document.getElementById("bulbSpeedReadout");
-      const autoRotateToggle = document.getElementById("autoRotateToggle");
-      const resetCameraBtn = document.getElementById("resetCameraBtn");
-
       bulbsToggle.addEventListener("change", (e) => {
         bulbsEnabled = e.target.checked;
         bulbsGroup.visible = bulbsEnabled;
+        if (!isHydratingFromCloud) {
+          persistSettingsToSupabase().catch((err) => console.error(err));
+        }
       });
 
       bulbSpeedSlider.addEventListener("input", (e) => {
         bulbSpeed = parseFloat(e.target.value);
         bulbSpeedReadout.textContent = `${bulbSpeed.toFixed(1)}x`;
+        if (!isHydratingFromCloud) {
+          persistSettingsToSupabase().catch((err) => console.error(err));
+        }
       });
 
       autoRotateToggle.addEventListener("change", (e) => {
-        controls.autoRotate = e.target.checked;
+        autoRotateEnabled = e.target.checked;
+        controls.autoRotate = autoRotateEnabled;
+        if (!isHydratingFromCloud) {
+          persistSettingsToSupabase().catch((err) => console.error(err));
+        }
       });
 
       let cameraResetting = false;
@@ -2338,9 +4133,60 @@
       });
 
       // =========================================================================
+      // EDICIÓN DEL MENSAJE DE LA BANDA EN PANEL DE ADMINISTRADOR
+      // =========================================================================
+      const ribbonTextForm = document.getElementById("ribbonTextForm");
+      const ribbonTextAdminInput = document.getElementById("ribbonTextAdminInput");
+      const resetRibbonTextBtn = document.getElementById("resetRibbonTextBtn");
+
+      if (ribbonTextAdminInput) {
+        ribbonTextAdminInput.value = currentRibbonText;
+      }
+
+      ribbonTextForm?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!adminUnlocked) {
+          notifyToast("Desbloquea el modo administrador para cambiar la banda", "warn");
+          return;
+        }
+        const nextText = (ribbonTextAdminInput?.value || "").trim();
+        if (!nextText) {
+          notifyToast("El mensaje de la banda no puede estar vacío", "warn");
+          return;
+        }
+        currentRibbonText = nextText;
+        renderRibbonCanvas();
+        try {
+          await persistSettingsToSupabase();
+          notifyToast("Mensaje de la banda guardado en Supabase");
+        } catch (err) {
+          console.error(err);
+          notifyToast("Error al guardar el mensaje de la banda", "err");
+        }
+      });
+
+      resetRibbonTextBtn?.addEventListener("click", async () => {
+        if (!adminUnlocked) {
+          notifyToast("Desbloquea el modo administrador para restaurar la banda", "warn");
+          return;
+        }
+        currentRibbonText = DEFAULT_RIBBON_TEXT;
+        if (ribbonTextAdminInput) ribbonTextAdminInput.value = currentRibbonText;
+        renderRibbonCanvas();
+        try {
+          await persistSettingsToSupabase();
+          notifyToast("Mensaje de la banda restaurado en Supabase");
+        } catch (err) {
+          console.error(err);
+          notifyToast("Error al restaurar la banda en Supabase", "err");
+        }
+      });
+
+      // =========================================================================
       // CONSTRUCCIÓN INICIAL Y BUCLE DE ANIMACIÓN
       // =========================================================================
       buildTreeAndBase();
+      renderBulbColorPickers();
       buildSpiralBulbs();
       renderRibbonCanvas();
       buildDescendingRibbon();
@@ -2350,6 +4196,17 @@
       rebuildGiftBoxes();
       renderGiftListUI();
       renderSavedListUI();
+      refreshAdminModeUI();
+      syncDiscreetButtons();
+
+      hydrateFromSupabase(false).then(() => {
+        realtimeSync.connect();
+      });
+
+      renderer.render(scene, camera);
+      if (outlineEffect) {
+        outlineEffect.render(scene, camera);
+      }
 
       const clock = new THREE.Clock();
 
@@ -2372,10 +4229,9 @@
         if (bulbsEnabled) {
           for (let i = 0; i < spiralBulbs.length; i++) {
             const b = spiralBulbs[i];
-            const tMix = 0.5 - 0.5 * Math.cos(elapsed * 2.4 * bulbSpeed + b.phase);
-            b.mat.emissive.copy(b.colorA).lerp(b.colorB, tMix);
-            const pulse = 0.62 + 0.62 * (0.5 + 0.5 * Math.sin(elapsed * 3.5 * bulbSpeed + b.phase));
-            b.mat.emissiveIntensity = 1.45 * pulse;
+            const state = computeBulbPulse(b, elapsed, spiralBulbs.length);
+            b.mat.emissive.copy(b.colorA).lerp(b.colorB, state.mix);
+            b.mat.emissiveIntensity = state.intensity;
           }
         }
 
@@ -2386,7 +4242,10 @@
 
         for (let i = 0; i < flatPhotosGroup.children.length; i++) {
           const card = flatPhotosGroup.children[i];
-          card.rotation.z = Math.sin(elapsed * 1.35 + (card.userData.phase || 0)) * 0.045;
+          const yaw = Math.atan2(card.position.x, card.position.z);
+          card.rotation.order = "YXZ";
+          card.rotation.set(0, yaw, 0);
+          card.scale.set(1, 1, 1);
         }
 
         for (let i = 0; i < giftItems.length; i++) {
@@ -2410,7 +4269,6 @@
           }
         }
 
-        // Desplazamiento continuo de la cinta envolvente de izquierda a derecha frente al espectador
         ribbonTexture.offset.x += dt * 0.075;
 
         spMat.uniforms.uTime.value = elapsed;
@@ -2435,7 +4293,9 @@
 
         controls.update();
         renderer.render(scene, camera);
-        outlineEffect.render(scene, camera);
+        if (outlineEffect) {
+          outlineEffect.render(scene, camera);
+        }
       }
 
       window.addEventListener("resize", () => {
@@ -2450,6 +4310,8 @@
 
         spMat.uniforms.uPointMultiplier.value =
           viewSize.height / (2.0 * Math.tan((42.0 * Math.PI) / 360.0));
+
+        updatePanelScrollHint();
       });
 
       animate();
