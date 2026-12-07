@@ -103,7 +103,6 @@
         color: var(--text-muted);
       }
 
-      /* Barras desplazadoras visibles y continuas a lo largo del panel y contenedores */
       .custom-scroll {
         overflow-y: scroll !important;
         scrollbar-gutter: stable;
@@ -160,16 +159,6 @@
 
       .discreet-pill-btn.is-visible {
         display: inline-flex;
-      }
-
-      .discreet-pill-btn.accent-pill {
-        background: var(--accent);
-        color: var(--accent-text);
-        border-color: transparent;
-      }
-
-      .discreet-pill-btn.accent-pill:hover {
-        background: var(--accent-hover);
       }
 
       .floating-panel {
@@ -330,7 +319,7 @@
         align-items: center;
         justify-content: center;
         gap: 4px;
-        padding: 14px;
+        padding: 12px;
         border-radius: 14px;
         border: 1.5px dashed var(--accent);
         background: var(--card-bg);
@@ -341,6 +330,52 @@
 
       .upload-dropzone:hover {
         background: rgba(200, 40, 60, 0.08);
+      }
+
+      .camera-box {
+        display: none;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px;
+        border-radius: 14px;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+      }
+
+      .camera-box.is-open {
+        display: flex;
+      }
+
+      .camera-video {
+        width: 100%;
+        max-height: 210px;
+        border-radius: 10px;
+        background: #0b141a;
+        object-fit: cover;
+      }
+
+      .gift-photo-preview-wrap {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+      }
+
+      .gift-photo-preview-wrap.is-visible {
+        display: flex;
+      }
+
+      .gift-photo-preview-img {
+        width: 54px;
+        height: 54px;
+        border-radius: 8px;
+        object-fit: cover;
+        border: 1px solid var(--card-border);
+        flex-shrink: 0;
       }
 
       .btn-row {
@@ -630,6 +665,14 @@
         word-break: break-word;
       }
 
+      .saved-card-photo {
+        width: 100%;
+        max-height: 120px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid var(--card-border);
+      }
+
       .saved-card-actions {
         display: flex;
         justify-content: flex-end;
@@ -651,7 +694,6 @@
         color: var(--accent);
       }
 
-      /* Apartado Administrador contraído */
       .admin-accordion {
         border: 1px solid var(--card-border);
         border-radius: 16px;
@@ -885,7 +927,6 @@
   <body>
     <canvas class="webgl-canvas" id="sceneCanvas"></canvas>
 
-    <!-- Botones discretos cuando el panel está oculto -->
     <div id="topActionsBar" class="top-actions-bar">
       <button
         type="button"
@@ -896,17 +937,13 @@
         <span>☰</span>
         <span>Panel</span>
       </button>
-
-
     </div>
 
-    <!-- Notificación flotante -->
     <div id="toastBanner" class="glass-surface toast-banner" role="status" aria-live="polite">
       <span id="toastDot" class="toast-dot"></span>
       <span id="toastMessage">Listo</span>
     </div>
 
-    <!-- Visor limpio de adorno fotográfico plano seleccionado -->
     <aside
       id="photoLightboxCard"
       class="glass-surface photo-lightbox-card"
@@ -924,7 +961,6 @@
       </div>
     </aside>
 
-    <!-- Panel principal flotante estilo cristal esmerilado con barra desplazadora a lo largo -->
     <section
       id="mainPanel"
       class="glass-surface floating-panel custom-scroll is-hidden"
@@ -961,11 +997,11 @@
         </button>
       </div>
 
-      <!-- Pestaña 1: Agregar foto -->
+      <!-- Pestaña 1: Agregar foto (subir archivo o tomar foto con cámara) -->
       <div id="pane-photos" class="tab-pane is-active">
         <div>
           <h2 class="section-heading">Agregar foto al árbol</h2>
-          <p class="section-copy">Sube tus fotos para colocarlas como cuadros planos en el árbol navideño.</p>
+          <p class="section-copy">Sube fotos o tómate una con la cámara para colocar cuadros planos en el árbol.</p>
         </div>
 
         <label for="photoUploadInput" class="upload-dropzone">
@@ -974,6 +1010,23 @@
           <span class="muted" style="font-size: 11px;">PNG, JPG, WEBP · Al subir se muestra el árbol</span>
           <input id="photoUploadInput" type="file" accept="image/png,image/jpeg,image/webp,image/*" multiple hidden />
         </label>
+
+        <button type="button" id="openTreeCameraBtn" class="btn-secondary">📸 Tomar foto con cámara</button>
+
+        <div id="treeCameraBox" class="camera-box">
+          <div class="control-row">
+            <span>Cámara para el árbol</span>
+            <select id="treeCameraFacingSelect" class="field-select" style="width: auto; padding: 4px 8px; font-size: 11px;">
+              <option value="environment">Trasera</option>
+              <option value="user">Frontal</option>
+            </select>
+          </div>
+          <video id="treeCameraVideo" class="camera-video" autoplay playsinline muted></video>
+          <div class="btn-row">
+            <button type="button" id="captureTreePhotoBtn" class="btn-primary">Capturar foto</button>
+            <button type="button" id="cancelTreeCameraBtn" class="btn-secondary">Cancelar</button>
+          </div>
+        </div>
 
         <div class="inner-card">
           <div class="control-row" style="margin-bottom: 8px;">
@@ -984,11 +1037,11 @@
         </div>
       </div>
 
-      <!-- Pestaña 2: Agregar caja de regalo -->
+      <!-- Pestaña 2: Agregar caja de regalo (texto con foto, solo texto o solo foto) -->
       <div id="pane-gifts" class="tab-pane">
         <div>
           <h2 class="section-heading">Agregar caja de regalo</h2>
-          <p class="section-copy">Escribe tu nombre y mensaje. Al colocarla verás el árbol y podrás agregar otra vez.</p>
+          <p class="section-copy">Puedes enviar texto con foto, solo texto o solo foto (cargada o con cámara).</p>
         </div>
 
         <form id="createGiftForm" style="display: flex; flex-direction: column; gap: 10px;">
@@ -1005,14 +1058,48 @@
           </div>
 
           <div class="field-group">
-            <label for="giftMessageInput" class="field-label">Mensaje navideño</label>
+            <label for="giftMessageInput" class="field-label">Mensaje navideño (opcional si agregas foto)</label>
             <textarea
               id="giftMessageInput"
               maxlength="160"
-              placeholder="Escribe tn mensaje"
+              placeholder="Escribe tu mensaje o deja vacío si solo envías foto"
               class="field-textarea"
-              required
             ></textarea>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Foto del regalo (opcional si escribes mensaje)</span>
+            <div class="btn-row">
+              <label for="giftPhotoUploadInput" class="btn-secondary" style="text-align: center; cursor: pointer;">
+                📁 Subir foto
+              </label>
+              <input id="giftPhotoUploadInput" type="file" accept="image/png,image/jpeg,image/webp,image/*" hidden />
+              <button type="button" id="openGiftCameraBtn" class="btn-secondary">📸 Tomar foto</button>
+            </div>
+          </div>
+
+          <div id="giftCameraBox" class="camera-box">
+            <div class="control-row">
+              <span>Cámara para el regalo</span>
+              <select id="giftCameraFacingSelect" class="field-select" style="width: auto; padding: 4px 8px; font-size: 11px;">
+                <option value="environment">Trasera</option>
+                <option value="user">Frontal</option>
+              </select>
+            </div>
+            <video id="giftCameraVideo" class="camera-video" autoplay playsinline muted></video>
+            <div class="btn-row">
+              <button type="button" id="captureGiftPhotoBtn" class="btn-primary">Capturar foto</button>
+              <button type="button" id="cancelGiftCameraBtn" class="btn-secondary">Cancelar</button>
+            </div>
+          </div>
+
+          <div id="giftPhotoPreviewWrap" class="gift-photo-preview-wrap">
+            <img id="giftPhotoPreviewImg" src="" alt="Vista previa de foto del regalo" class="gift-photo-preview-img" />
+            <div style="flex: 1; min-width: 0;">
+              <div class="gift-sender-label">Foto lista para el regalo</div>
+              <div id="giftPhotoPreviewName" class="gift-preview-label">Imagen adjunta</div>
+            </div>
+            <button type="button" id="removeGiftPhotoDraftBtn" class="mini-btn danger">Quitar</button>
           </div>
 
           <button type="submit" class="btn-primary">Colocar caja de regalo</button>
@@ -1032,14 +1119,14 @@
         <div class="control-row">
           <div>
             <h2 class="section-heading">Mensajes guardados</h2>
-            <p class="section-copy">Guardados localmente en este navegador.</p>
+            <p class="section-copy">Sincronizados en Supabase.</p>
           </div>
         </div>
 
         <ul id="savedListContainer" class="item-list custom-scroll" style="max-height: 250px;"></ul>
       </div>
 
-      <!-- Apartado Administrador (contraído por defecto, con configuración inicial y PBKDF2-SHA256) -->
+      <!-- Apartado Administrador -->
       <div class="admin-accordion">
         <button
           type="button"
@@ -1053,7 +1140,6 @@
         </button>
 
         <div id="adminAccordionBody" class="admin-body">
-          <!-- Primera configuración: crear usuario y contraseña sin contraseña hardcodeada -->
           <form id="adminSetupForm" style="display: none; flex-direction: column; gap: 8px;">
             <p class="section-copy">
               Primera vez: configura el nombre de usuario y la contraseña del administrador. Se guardarán cifrados con sal y PBKDF2-SHA256.
@@ -1095,7 +1181,6 @@
             <button type="submit" class="btn-primary">Guardar credenciales de administrador</button>
           </form>
 
-          <!-- Formulario de inicio de sesión cuando ya existe credencial -->
           <form id="adminLoginForm" style="display: flex; flex-direction: column; gap: 8px;">
             <p class="section-copy">Ingresa tu usuario y contraseña de administrador para desplegar la configuración.</p>
             <div class="field-group">
@@ -1124,14 +1209,12 @@
             <button type="submit" class="btn-primary">Desbloquear configuración</button>
           </form>
 
-          <!-- Controles exclusivos del administrador una vez autenticado -->
           <div id="adminControlsContainer" style="display: none; flex-direction: column; gap: 10px;">
             <div class="control-row">
               <span id="adminActiveUserLabel" class="muted" style="font-size: 11px;">Sesión: Administrador</span>
               <button type="button" id="lockAdminBtn" class="mini-btn">Bloquear</button>
             </div>
 
-            <!-- Cambiar usuario y/o contraseña del administrador -->
             <form id="adminChangeCredsForm" class="inner-card" style="display: flex; flex-direction: column; gap: 8px;">
               <div class="section-heading" style="font-size: 12px;">Cambiar usuario y contraseña</div>
               <p class="section-copy">Verifica tu contraseña actual para actualizar el usuario, la contraseña o ambos.</p>
@@ -1303,7 +1386,6 @@
       </div>
     </section>
 
-    <!-- Overlay de error si WebGL o módulos no están disponibles -->
     <div id="fatalErrorOverlay" class="fatal-overlay" role="alert">
       <div class="glass-surface fatal-card">
         <h2 style="font-size: 16px; font-weight: 700;">No se pudo iniciar la escena 3D</h2>
@@ -1325,7 +1407,7 @@
       const DARK_BG_HEX = 0x162229;
 
       // =======================================================================
-      // CONFIGURACIÓN SUPABASE (REST + STORAGE + REALTIME) — SIN LOCALSTORAGE
+      // CONFIGURACIÓN SUPABASE (REST + STORAGE + REALTIME)
       // =======================================================================
       const SUPABASE_URL = "https://cxbtwqaummnaswqvohhz.supabase.co";
       const SUPABASE_ANON_KEY =
@@ -1388,10 +1470,15 @@
         }
       }
 
-      async function sbUploadPhotoFile(file, photoId) {
-        const ext = (file.name && file.name.split(".").pop() ? file.name.split(".").pop() : "jpg")
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, "") || "jpg";
+      async function sbUploadPhotoFile(fileOrBlob, photoId, explicitExt = "") {
+        const rawExt =
+          explicitExt ||
+          (fileOrBlob && fileOrBlob.name && fileOrBlob.name.includes(".")
+            ? fileOrBlob.name.split(".").pop()
+            : fileOrBlob && fileOrBlob.type && fileOrBlob.type.includes("png")
+            ? "png"
+            : "jpg");
+        const ext = (rawExt || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
         const objectPath = `${TREE_ROOM_ID}/${photoId}.${ext}`;
         const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${encodeURIComponent(
           SUPABASE_STORAGE_BUCKET
@@ -1402,10 +1489,10 @@
           headers: {
             apikey: SUPABASE_ANON_KEY,
             Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            "Content-Type": file.type || "image/jpeg",
+            "Content-Type": fileOrBlob.type || "image/jpeg",
             "x-upsert": "true"
           },
-          body: file
+          body: fileOrBlob
         });
 
         if (!res.ok) {
@@ -1433,7 +1520,6 @@
         }).catch(() => {});
       }
 
-      // Cliente Realtime WebSocket nativo hacia Supabase Realtime v1
       class SupabaseRealtimeSync {
         constructor(onAnyChange) {
           this.onAnyChange = onAnyChange;
@@ -1511,7 +1597,12 @@
           this.ws.onmessage = (event) => {
             try {
               const msg = JSON.parse(event.data);
-              if (msg.event === "postgres_changes" || msg.event === "INSERT" || msg.event === "UPDATE" || msg.event === "DELETE") {
+              if (
+                msg.event === "postgres_changes" ||
+                msg.event === "INSERT" ||
+                msg.event === "UPDATE" ||
+                msg.event === "DELETE"
+              ) {
                 if (typeof this.onAnyChange === "function") {
                   this.onAnyChange(msg.topic || "", msg.payload || {});
                 }
@@ -1587,7 +1678,7 @@
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           toastBanner.classList.remove("is-visible");
-        }, 2400);
+        }, 2600);
       }
 
       function copyTextSafe(value) {
@@ -1655,7 +1746,7 @@
       }, 60000);
 
       // =========================================================================
-      // PANEL DISCRETO, FLUJO DE INVITADOS Y ADMINISTRADOR (PBKDF2-SHA256 + SUPABASE)
+      // PANEL DISCRETO, FLUJO DE INVITADOS Y ADMINISTRADOR
       // =========================================================================
       const mainPanel = document.getElementById("mainPanel");
       const showPanelBtn = document.getElementById("showPanelBtn");
@@ -1687,6 +1778,7 @@
         } else {
           const wasOpen = !mainPanel.classList.contains("is-hidden");
           const hadAdminUnlocked = adminUnlocked;
+          stopAllCameras();
           mainPanel.classList.add("is-hidden");
           panelScrollHint.classList.remove("has-more");
 
@@ -1723,6 +1815,7 @@
       document.querySelectorAll(".tab-btn").forEach((tabBtn) => {
         tabBtn.addEventListener("click", () => {
           const target = tabBtn.dataset.tabTarget;
+          stopAllCameras();
           document.querySelectorAll(".tab-btn").forEach((b) => {
             b.classList.toggle("is-active", b.dataset.tabTarget === target);
           });
@@ -1733,6 +1826,118 @@
         });
       });
 
+      // =========================================================================
+      // CÁMARA REUTILIZABLE (ÁRBOL Y REGALO) CON FALLBACK SI NO HAY CÁMARA
+      // =========================================================================
+      let activeCameraStream = null;
+      let activeCameraTarget = null; // "tree" | "gift"
+
+      const treeCameraBox = document.getElementById("treeCameraBox");
+      const treeCameraVideo = document.getElementById("treeCameraVideo");
+      const treeCameraFacingSelect = document.getElementById("treeCameraFacingSelect");
+      const openTreeCameraBtn = document.getElementById("openTreeCameraBtn");
+      const captureTreePhotoBtn = document.getElementById("captureTreePhotoBtn");
+      const cancelTreeCameraBtn = document.getElementById("cancelTreeCameraBtn");
+
+      const giftCameraBox = document.getElementById("giftCameraBox");
+      const giftCameraVideo = document.getElementById("giftCameraVideo");
+      const giftCameraFacingSelect = document.getElementById("giftCameraFacingSelect");
+      const openGiftCameraBtn = document.getElementById("openGiftCameraBtn");
+      const captureGiftPhotoBtn = document.getElementById("captureGiftPhotoBtn");
+      const cancelGiftCameraBtn = document.getElementById("cancelGiftCameraBtn");
+
+      function stopAllCameras() {
+        if (activeCameraStream) {
+          activeCameraStream.getTracks().forEach((track) => {
+            try {
+              track.stop();
+            } catch (_) {}
+          });
+          activeCameraStream = null;
+        }
+        activeCameraTarget = null;
+        treeCameraBox?.classList.remove("is-open");
+        giftCameraBox?.classList.remove("is-open");
+        if (treeCameraVideo) treeCameraVideo.srcObject = null;
+        if (giftCameraVideo) giftCameraVideo.srcObject = null;
+        requestAnimationFrame(updatePanelScrollHint);
+      }
+
+      async function startCameraFor(targetMode) {
+        stopAllCameras();
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+          notifyToast("Tu navegador no soporta cámara en vivo. Puedes subir una foto desde archivo.", "warn");
+          return;
+        }
+
+        const facing =
+          targetMode === "gift"
+            ? giftCameraFacingSelect?.value || "environment"
+            : treeCameraFacingSelect?.value || "environment";
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+          activeCameraStream = stream;
+          activeCameraTarget = targetMode;
+
+          if (targetMode === "gift") {
+            giftCameraVideo.srcObject = stream;
+            giftCameraBox.classList.add("is-open");
+          } else {
+            treeCameraVideo.srcObject = stream;
+            treeCameraBox.classList.add("is-open");
+          }
+          requestAnimationFrame(updatePanelScrollHint);
+        } catch (err) {
+          console.warn("Error al acceder a la cámara:", err);
+          notifyToast("No se pudo acceder a la cámara o fue denegada. Usa 'Subir foto' en su lugar.", "warn");
+        }
+      }
+
+      function captureFrameAsFile(videoEl, baseName = "captura") {
+        if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) {
+          return Promise.resolve(null);
+        }
+        const c = document.createElement("canvas");
+        c.width = videoEl.videoWidth;
+        c.height = videoEl.videoHeight;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(videoEl, 0, 0, c.width, c.height);
+
+        return new Promise((resolve) => {
+          c.toBlob(
+            (blob) => {
+              if (!blob) {
+                resolve(null);
+                return;
+              }
+              const file = new File([blob], `${baseName}-${Date.now()}.jpg`, { type: "image/jpeg" });
+              resolve(file);
+            },
+            "image/jpeg",
+            0.9
+          );
+        });
+      }
+
+      openTreeCameraBtn.addEventListener("click", () => startCameraFor("tree"));
+      cancelTreeCameraBtn.addEventListener("click", stopAllCameras);
+      treeCameraFacingSelect.addEventListener("change", () => {
+        if (activeCameraTarget === "tree") startCameraFor("tree");
+      });
+
+      openGiftCameraBtn.addEventListener("click", () => startCameraFor("gift"));
+      cancelGiftCameraBtn.addEventListener("click", stopAllCameras);
+      giftCameraFacingSelect.addEventListener("change", () => {
+        if (activeCameraTarget === "gift") startCameraFor("gift");
+      });
+
+      // =========================================================================
+      // ADMINISTRADOR (PBKDF2-SHA256 + SUPABASE)
+      // =========================================================================
       const adminToggleBtn = document.getElementById("adminToggleBtn");
       const adminAccordionBody = document.getElementById("adminAccordionBody");
       const adminStatusBadge = document.getElementById("adminStatusBadge");
@@ -2070,7 +2275,7 @@
       });
 
       // =========================================================================
-      // ESCENA THREE.JS (v0.151.3 VIA ESM + ORBITCONTROLS + OUTLINEEFFECT)
+      // ESCENA THREE.JS
       // =========================================================================
       const canvasEl = document.getElementById("sceneCanvas");
       const scene = new THREE.Scene();
@@ -2165,7 +2370,7 @@
       }
 
       // =========================================================================
-      // ÁRBOL DE NAVIDAD GRANDE Y FRONDOSO CON BASE CIRCULAR Y ESTRELLA
+      // ÁRBOL DE NAVIDAD
       // =========================================================================
       const treeGroup = new THREE.Group();
       scene.add(treeGroup);
@@ -2323,7 +2528,7 @@
       }
 
       // =========================================================================
-      // FOCOS EN ESPIRAL: COLORES (1 A 20) Y 10 RITMOS DE ENCENDIDO / APAGADO
+      // FOCOS EN ESPIRAL
       // =========================================================================
       const bulbsGroup = new THREE.Group();
       treeGroup.add(bulbsGroup);
@@ -2587,7 +2792,7 @@
       }
 
       // =========================================================================
-      // CINTA ROJA ENVOLVENTE DE ARRIBA HACIA ABAJO CON TEXTO NÍTIDO Y LEGIBLE
+      // CINTA ROJA ENVOLVENTE
       // =========================================================================
       const ribbonGroup = new THREE.Group();
       treeGroup.add(ribbonGroup);
@@ -2716,7 +2921,7 @@
       }
 
       // =========================================================================
-      // ESFERAS CLÁSICAS AJUSTABLES + FOTOS PLANAS NÍTIDAS (SUPABASE STORAGE + DB)
+      // ESFERAS CLÁSICAS + FOTOS PLANAS EN EL ÁRBOL
       // =========================================================================
       const classicSpheresGroup = new THREE.Group();
       const flatPhotosGroup = new THREE.Group();
@@ -2739,13 +2944,7 @@
       const photoLightboxTitle = document.getElementById("photoLightboxTitle");
       const closePhotoLightboxBtn = document.getElementById("closePhotoLightboxBtn");
 
-      const CLASSIC_BAUBLE_COLORS = [
-        0xd92638,
-        0xf2b729,
-        0x2574c7,
-        0x199464,
-        0xd8dee9
-      ];
+      const CLASSIC_BAUBLE_COLORS = [0xd92638, 0xf2b729, 0x2574c7, 0x199464, 0xd8dee9];
 
       let photoDecorations = [];
       let selectedPhotoId = null;
@@ -2803,21 +3002,69 @@
         });
       }
 
-      function imageSourceToDataUrl(sourceImg, maxThumbSide = 640) {
-        let w = sourceImg.naturalWidth || sourceImg.width || 400;
-        let h = sourceImg.naturalHeight || sourceImg.height || 400;
-        if (w > maxThumbSide || h > maxThumbSide) {
-          const scale = Math.min(maxThumbSide / w, maxThumbSide / h);
-          w = Math.max(128, Math.round(w * scale));
-          h = Math.max(128, Math.round(h * scale));
+      async function uploadPhotoAndAddToTree(fileOrBlob, displayName) {
+        const photoId = `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const uploaded = await sbUploadPhotoFile(fileOrBlob, photoId);
+        const img = await loadUprightImageFromFile(fileOrBlob);
+        const built = buildFlatPhotoTexture(img);
+        if (typeof img.close === "function") {
+          try {
+            img.close();
+          } catch (_) {}
         }
-        const c = document.createElement("canvas");
-        c.width = w;
-        c.height = h;
-        const ctx = c.getContext("2d");
-        ctx.drawImage(sourceImg, 0, 0, w, h);
-        return c.toDataURL("image/jpeg", 0.9);
+
+        const pos_t = 0.28 + Math.random() * 0.56;
+        const pos_angle = Math.random() * Math.PI * 2;
+
+        const record = {
+          id: photoId,
+          name: displayName || fileOrBlob.name || "Fotografía",
+          dataUrl: uploaded.publicUrl,
+          storagePath: uploaded.objectPath,
+          aspect: built.aspect,
+          pos_t,
+          pos_angle,
+          texture: built.texture
+        };
+
+        await sbUpsert(
+          "tree_photos",
+          [
+            {
+              id: record.id,
+              room_id: TREE_ROOM_ID,
+              name: record.name,
+              image_url: record.dataUrl,
+              storage_path: record.storagePath,
+              aspect: record.aspect,
+              pos_t: record.pos_t,
+              pos_angle: record.pos_angle
+            }
+          ],
+          "id"
+        );
+
+        return record;
       }
+
+      captureTreePhotoBtn.addEventListener("click", async () => {
+        const capturedFile = await captureFrameAsFile(treeCameraVideo, "camara-arbol");
+        stopAllCameras();
+        if (!capturedFile) {
+          notifyToast("No se pudo capturar la imagen de la cámara", "warn");
+          return;
+        }
+        try {
+          const record = await uploadPhotoAndAddToTree(capturedFile, "Foto de cámara");
+          photoDecorations = photoDecorations.concat([record]);
+          refreshPhotoUI();
+          rebuildFlatPhotoOrnaments();
+          completeGuestContributionAndShowTree("Foto capturada y guardada en Supabase");
+        } catch (err) {
+          console.error("Error subiendo foto de cámara:", err);
+          notifyToast("Error al guardar foto de cámara en Supabase", "err");
+        }
+      });
 
       function rebuildClassicSpheres() {
         classicSpheresGroup.clear();
@@ -3105,6 +3352,9 @@
         if (!target) return;
         try {
           await sbDelete("tree_gifts", `id=eq.${encodeURIComponent(giftId)}`);
+          if (target.photoStoragePath) {
+            await sbRemoveStorageObject(target.photoStoragePath);
+          }
           giftItems = giftItems.filter((g) => g.id !== giftId);
           rebuildGiftBoxes();
           renderGiftListUI();
@@ -3119,7 +3369,11 @@
       async function removeAllGifts() {
         if (!adminUnlocked) return;
         try {
+          const paths = giftItems.map((g) => g.photoStoragePath).filter(Boolean);
           await sbDelete("tree_gifts", `room_id=eq.${encodeURIComponent(TREE_ROOM_ID)}`);
+          for (const p of paths) {
+            await sbRemoveStorageObject(p);
+          }
           giftItems = [];
           rebuildGiftBoxes();
           renderGiftListUI();
@@ -3149,12 +3403,27 @@
           const li = document.createElement("li");
           li.className = "gift-list-item";
 
+          if (item.photoUrl) {
+            const thumb = document.createElement("img");
+            thumb.src = item.photoUrl;
+            thumb.alt = item.sender;
+            thumb.className = "admin-photo-thumb";
+            li.appendChild(thumb);
+          }
+
+          const previewDesc =
+            item.message && item.photoUrl
+              ? `${item.message} · Con foto`
+              : item.photoUrl
+              ? "Regalo con fotografía"
+              : item.message;
+
           const info = document.createElement("div");
           info.className = "gift-open-trigger";
           info.style.cursor = "default";
           info.innerHTML = `
             <div class="gift-sender-label">Caja ${idx + 1}: ${item.sender}</div>
-            <div class="gift-preview-label">${item.message}</div>
+            <div class="gift-preview-label">${previewDesc}</div>
           `;
 
           const removeOneGiftBtn = document.createElement("button");
@@ -3213,7 +3482,7 @@
           emptyNote.style.fontSize = "11px";
           emptyNote.style.gridColumn = "1 / -1";
           emptyNote.style.textAlign = "center";
-          emptyNote.textContent = "Sube imágenes para colocar cuadros planos en el árbol.";
+          emptyNote.textContent = "Sube o toma fotos para colocar cuadros planos en el árbol.";
           photoThumbsGrid.appendChild(emptyNote);
           renderAdminPhotosList();
           requestAnimationFrame(updatePanelScrollHint);
@@ -3264,46 +3533,7 @@
         for (const file of files) {
           if (!file.type.startsWith("image/")) continue;
           try {
-            const photoId = `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-            const uploaded = await sbUploadPhotoFile(file, photoId);
-            const img = await loadUprightImageFromFile(file);
-            const dataUrl = uploaded.publicUrl;
-            const built = buildFlatPhotoTexture(img);
-            if (typeof img.close === "function") {
-              try { img.close(); } catch (_) {}
-            }
-
-            const pos_t = 0.28 + Math.random() * 0.56;
-            const pos_angle = Math.random() * Math.PI * 2;
-
-            const record = {
-              id: photoId,
-              name: file.name,
-              dataUrl,
-              storagePath: uploaded.objectPath,
-              aspect: built.aspect,
-              pos_t,
-              pos_angle,
-              texture: built.texture
-            };
-
-            await sbUpsert(
-              "tree_photos",
-              [
-                {
-                  id: record.id,
-                  room_id: TREE_ROOM_ID,
-                  name: record.name,
-                  image_url: record.dataUrl,
-                  storage_path: record.storagePath,
-                  aspect: record.aspect,
-                  pos_t: record.pos_t,
-                  pos_angle: record.pos_angle
-                }
-              ],
-              "id"
-            );
-
+            const record = await uploadPhotoAndAddToTree(file, file.name);
             newlyAdded.push(record);
           } catch (err) {
             console.error("Error procesando/subiendo foto a Supabase:", err);
@@ -3354,7 +3584,7 @@
       });
 
       // =========================================================================
-      // CAJAS DE REGALO CON TARJETA DE NOMBRE, RESORTE 3D Y MENSAJES GUARDADOS
+      // CAJAS DE REGALO: TEXTO CON FOTO, SOLO TEXTO O SOLO FOTO
       // =========================================================================
       const giftsGroup = new THREE.Group();
       scene.add(giftsGroup);
@@ -3369,10 +3599,16 @@
 
       let giftItems = [];
       let savedItems = [];
+      let draftGiftPhoto = null; // { file, previewUrl, label }
 
       const createGiftForm = document.getElementById("createGiftForm");
       const giftSenderInput = document.getElementById("giftSenderInput");
       const giftMessageInput = document.getElementById("giftMessageInput");
+      const giftPhotoUploadInput = document.getElementById("giftPhotoUploadInput");
+      const giftPhotoPreviewWrap = document.getElementById("giftPhotoPreviewWrap");
+      const giftPhotoPreviewImg = document.getElementById("giftPhotoPreviewImg");
+      const giftPhotoPreviewName = document.getElementById("giftPhotoPreviewName");
+      const removeGiftPhotoDraftBtn = document.getElementById("removeGiftPhotoDraftBtn");
       const giftsListContainer = document.getElementById("giftsListContainer");
       const badgeGifts = document.getElementById("badgeGifts");
       const clearGiftsAdminBtn = document.getElementById("clearGiftsAdminBtn");
@@ -3380,6 +3616,49 @@
       const savedListContainer = document.getElementById("savedListContainer");
       const badgeSaved = document.getElementById("badgeSaved");
       const clearSavedAdminBtn = document.getElementById("clearSavedAdminBtn");
+
+      function setDraftGiftPhoto(file, label = "Imagen adjunta") {
+        if (draftGiftPhoto && draftGiftPhoto.previewUrl && draftGiftPhoto.previewUrl.startsWith("blob:")) {
+          try {
+            URL.revokeObjectURL(draftGiftPhoto.previewUrl);
+          } catch (_) {}
+        }
+        if (!file) {
+          draftGiftPhoto = null;
+          giftPhotoPreviewWrap.classList.remove("is-visible");
+          giftPhotoPreviewImg.src = "";
+          giftPhotoUploadInput.value = "";
+          requestAnimationFrame(updatePanelScrollHint);
+          return;
+        }
+        const previewUrl = URL.createObjectURL(file);
+        draftGiftPhoto = { file, previewUrl, label };
+        giftPhotoPreviewImg.src = previewUrl;
+        giftPhotoPreviewName.textContent = label;
+        giftPhotoPreviewWrap.classList.add("is-visible");
+        requestAnimationFrame(updatePanelScrollHint);
+      }
+
+      giftPhotoUploadInput.addEventListener("change", (e) => {
+        const file = (e.target.files && e.target.files[0]) || null;
+        if (!file || !file.type.startsWith("image/")) return;
+        setDraftGiftPhoto(file, file.name || "Foto cargada");
+      });
+
+      captureGiftPhotoBtn.addEventListener("click", async () => {
+        const capturedFile = await captureFrameAsFile(giftCameraVideo, "regalo-camara");
+        stopAllCameras();
+        if (!capturedFile) {
+          notifyToast("No se pudo capturar la imagen de la cámara", "warn");
+          return;
+        }
+        setDraftGiftPhoto(capturedFile, "Foto tomada con cámara");
+        notifyToast("Foto lista para adjuntar al regalo");
+      });
+
+      removeGiftPhotoDraftBtn.addEventListener("click", () => {
+        setDraftGiftPhoto(null);
+      });
 
       function makeNameTagTexture(sender) {
         const c = document.createElement("canvas");
@@ -3409,51 +3688,87 @@
         return tex;
       }
 
-      function makeSpringCardTexture(msg, isSaved = false) {
+      function makeSpringCardTexture(msg, isSaved = false, loadedPhotoImg = null) {
+        const cleanMsg = (msg || "").trim();
+        const hasPhoto = Boolean(loadedPhotoImg);
+        const hasText = cleanMsg.length > 0;
+        const photoOnly = hasPhoto && !hasText;
+
         const c = document.createElement("canvas");
         c.width = 640;
-        c.height = 420;
+        c.height = hasPhoto ? 540 : 420;
         const ctx = c.getContext("2d");
 
         ctx.fillStyle = "#fffdf4";
-        ctx.fillRect(0, 0, 640, 420);
+        ctx.fillRect(0, 0, c.width, c.height);
 
         ctx.strokeStyle = "#d99b26";
         ctx.lineWidth = 12;
-        ctx.strokeRect(14, 14, 612, 392);
+        ctx.strokeRect(14, 14, c.width - 28, c.height - 28);
 
-        ctx.fillStyle = "#102027";
-        ctx.font = "700 32px -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
+        let textCenterY = 172;
+        let maxLines = 5;
 
-        const words = (msg || "").split(/\s+/);
-        const lines = [];
-        let current = "";
-        for (const w of words) {
-          const test = current ? `${current} ${w}` : w;
-          if (ctx.measureText(test).width > 540) {
-            if (current) lines.push(current);
-            current = w;
-          } else {
-            current = test;
-          }
+        if (hasPhoto) {
+          const boxW = photoOnly ? 540 : 480;
+          const boxH = photoOnly ? 360 : 185;
+          const boxX = (c.width - boxW) * 0.5;
+          const boxY = photoOnly ? 36 : 32;
+
+          ctx.fillStyle = "#f1f5f9";
+          ctx.fillRect(boxX, boxY, boxW, boxH);
+
+          const iw = loadedPhotoImg.naturalWidth || loadedPhotoImg.width || 1;
+          const ih = loadedPhotoImg.naturalHeight || loadedPhotoImg.height || 1;
+          const scale = Math.min(boxW / iw, boxH / ih);
+          const dw = iw * scale;
+          const dh = ih * scale;
+          const dx = boxX + (boxW - dw) * 0.5;
+          const dy = boxY + (boxH - dh) * 0.5;
+          ctx.drawImage(loadedPhotoImg, dx, dy, dw, dh);
+
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+          textCenterY = 302;
+          maxLines = 3;
         }
-        if (current) lines.push(current);
 
-        const visibleLines = lines.slice(0, 5);
-        const lineHeight = 42;
-        const blockHeight = visibleLines.length * lineHeight;
-        const startY = 172 - blockHeight * 0.5 + lineHeight * 0.5;
+        if (hasText) {
+          ctx.fillStyle = "#102027";
+          ctx.font = "700 30px -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
 
-        visibleLines.forEach((ln, index) => {
-          ctx.fillText(ln, 320, startY + index * lineHeight);
-        });
+          const words = cleanMsg.split(/\s+/);
+          const lines = [];
+          let current = "";
+          for (const w of words) {
+            const test = current ? `${current} ${w}` : w;
+            if (ctx.measureText(test).width > 540) {
+              if (current) lines.push(current);
+              current = w;
+            } else {
+              current = test;
+            }
+          }
+          if (current) lines.push(current);
+
+          const visibleLines = lines.slice(0, maxLines);
+          const lineHeight = 38;
+          const blockHeight = visibleLines.length * lineHeight;
+          const startY = textCenterY - blockHeight * 0.5 + lineHeight * 0.5;
+
+          visibleLines.forEach((ln, index) => {
+            ctx.fillText(ln, 320, startY + index * lineHeight);
+          });
+        }
 
         const btnW = 360;
         const btnH = 54;
         const btnX = (640 - btnW) * 0.5;
-        const btnY = 328;
+        const btnY = c.height - 92;
 
         ctx.fillStyle = isSaved ? "#15803d" : "#c8283c";
         ctx.beginPath();
@@ -3486,6 +3801,17 @@
         }
         const curve = new THREE.CatmullRomCurve3(pts);
         return new THREE.TubeGeometry(curve, 120, 0.022, 8, false);
+      }
+
+      function isGiftSavedInList(item) {
+        const msgKey = (item.message || "").trim();
+        const photoKey = item.photoUrl || "";
+        return savedItems.some(
+          (entry) =>
+            entry.sender === item.sender &&
+            (entry.message || "").trim() === msgKey &&
+            (entry.photoUrl || "") === photoKey
+        );
       }
 
       function rebuildGiftBoxes() {
@@ -3571,17 +3897,21 @@
           coil.userData.giftId = item.id;
           springGroup.add(coil);
 
-          const alreadySaved = savedItems.some(
-            (entry) => entry.sender === item.sender && entry.message === item.message
+          const alreadySaved = isGiftSavedInList(item);
+          const hasPhoto = Boolean(item.photoUrl && item.loadedPhotoImg);
+          const cardH = hasPhoto ? 1.32 : 1.02;
+          const cardTex = makeSpringCardTexture(
+            item.message,
+            alreadySaved,
+            hasPhoto ? item.loadedPhotoImg : null
           );
-          const cardTex = makeSpringCardTexture(item.message, alreadySaved);
           const cardMat = new THREE.MeshBasicMaterial({
             map: cardTex,
             side: THREE.DoubleSide,
             toneMapped: false
           });
-          const cardMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 1.02), cardMat);
-          cardMesh.position.set(0, 1.24, 0.04);
+          const cardMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.56, cardH), cardMat);
+          cardMesh.position.set(0, 1.0 + cardH * 0.5, 0.04);
           cardMesh.userData.giftId = item.id;
           cardMesh.userData.isSpringCard = true;
           springGroup.add(cardMesh);
@@ -3595,11 +3925,14 @@
 
       function refreshSpringCardTexture(item) {
         if (!item || !item.rig || !item.rig.cardMat) return;
-        const isSaved = savedItems.some(
-          (entry) => entry.sender === item.sender && entry.message === item.message
-        );
+        const isSaved = isGiftSavedInList(item);
         if (item.rig.cardMat.map) item.rig.cardMat.map.dispose();
-        item.rig.cardMat.map = makeSpringCardTexture(item.message, isSaved);
+        const hasPhoto = Boolean(item.photoUrl && item.loadedPhotoImg);
+        item.rig.cardMat.map = makeSpringCardTexture(
+          item.message,
+          isSaved,
+          hasPhoto ? item.loadedPhotoImg : null
+        );
         item.rig.cardMat.needsUpdate = true;
       }
 
@@ -3621,14 +3954,12 @@
 
       async function saveGiftMessage(item) {
         if (!item) return;
-        const duplicate = savedItems.some(
-          (entry) => entry.sender === item.sender && entry.message === item.message
-        );
-        if (!duplicate) {
+        if (!isGiftSavedInList(item)) {
           const entry = {
             id: `saved-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             sender: item.sender,
-            message: item.message,
+            message: (item.message || "").trim(),
+            photoUrl: item.photoUrl || null,
             dateLabel: new Date().toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })
           };
           try {
@@ -3640,6 +3971,7 @@
                   room_id: TREE_ROOM_ID,
                   sender: entry.sender,
                   message: entry.message,
+                  photo_url: entry.photoUrl,
                   date_label: entry.dateLabel
                 }
               ],
@@ -3649,12 +3981,12 @@
             renderSavedListUI();
           } catch (err) {
             console.error(err);
-            notifyToast("Error al guardar mensaje en Supabase", "err");
+            notifyToast("Error al guardar regalo en Supabase", "err");
             return;
           }
         }
         refreshSpringCardTexture(item);
-        notifyToast(`Mensaje de ${item.sender} guardado en Supabase`);
+        notifyToast(`Regalo de ${item.sender} guardado en Supabase`);
       }
 
       function renderGiftListUI() {
@@ -3675,12 +4007,21 @@
           const li = document.createElement("li");
           li.className = "gift-list-item";
 
+          const hasText = Boolean((item.message || "").trim());
+          const hasPhoto = Boolean(item.photoUrl);
+          const subtitle =
+            hasText && hasPhoto
+              ? `${item.message} · 📷`
+              : hasPhoto
+              ? "📷 Regalo con fotografía"
+              : item.message;
+
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "gift-open-trigger";
           btn.innerHTML = `
             <div class="gift-sender-label">${item.sender} ${item.opened ? "· Abierto" : ""}</div>
-            <div class="gift-preview-label">${item.message}</div>
+            <div class="gift-preview-label">${subtitle}</div>
           `;
           btn.addEventListener("click", () => toggleGiftById(item.id, true));
 
@@ -3719,24 +4060,37 @@
           const top = document.createElement("div");
           top.className = "saved-card-top";
           top.innerHTML = `<span>${entry.sender}</span><span class="saved-card-date">${entry.dateLabel || ""}</span>`;
+          li.appendChild(top);
 
-          const body = document.createElement("p");
-          body.className = "saved-card-msg";
-          body.textContent = entry.message;
+          if (entry.photoUrl) {
+            const img = document.createElement("img");
+            img.src = entry.photoUrl;
+            img.alt = `Foto de ${entry.sender}`;
+            img.className = "saved-card-photo";
+            li.appendChild(img);
+          }
+
+          if (entry.message && entry.message.trim()) {
+            const body = document.createElement("p");
+            body.className = "saved-card-msg";
+            body.textContent = entry.message;
+            li.appendChild(body);
+          }
 
           const actions = document.createElement("div");
           actions.className = "saved-card-actions";
 
-          const copyBtn = document.createElement("button");
-          copyBtn.type = "button";
-          copyBtn.className = "mini-btn";
-          copyBtn.textContent = "Copiar";
-          copyBtn.addEventListener("click", () => {
-            copyTextSafe(`${entry.sender}: ${entry.message}`);
-            notifyToast("Mensaje guardado copiado");
-          });
-
-          actions.appendChild(copyBtn);
+          if (entry.message && entry.message.trim()) {
+            const copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "mini-btn";
+            copyBtn.textContent = "Copiar";
+            copyBtn.addEventListener("click", () => {
+              copyTextSafe(`${entry.sender}: ${entry.message}`);
+              notifyToast("Mensaje guardado copiado");
+            });
+            actions.appendChild(copyBtn);
+          }
 
           if (adminUnlocked) {
             const delBtn = document.createElement("button");
@@ -3750,17 +4104,15 @@
                 savedItems = savedItems.filter((s) => s.id !== entry.id);
                 renderSavedListUI();
                 giftItems.forEach((g) => refreshSpringCardTexture(g));
-                notifyToast("Mensaje eliminado en Supabase", "warn");
+                notifyToast("Guardado eliminado en Supabase", "warn");
               } catch (err) {
                 console.error(err);
-                notifyToast("Error al eliminar mensaje en Supabase", "err");
+                notifyToast("Error al eliminar guardado en Supabase", "err");
               }
             });
             actions.appendChild(delBtn);
           }
 
-          li.appendChild(top);
-          li.appendChild(body);
           li.appendChild(actions);
           savedListContainer.appendChild(li);
         });
@@ -3772,20 +4124,45 @@
         event.preventDefault();
         const sender = giftSenderInput.value.trim();
         const message = giftMessageInput.value.trim();
-        if (!sender || !message) return;
+        const hasDraftPhoto = Boolean(draftGiftPhoto && draftGiftPhoto.file);
 
+        if (!sender) {
+          notifyToast("Escribe tu nombre para la tarjeta de la caja", "warn");
+          return;
+        }
+        if (!message && !hasDraftPhoto) {
+          notifyToast("Agrega un mensaje, una foto o ambos para el regalo", "warn");
+          return;
+        }
+
+        const giftId = `gift-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
         const colorIdx = giftItems.length % GIFT_COLORS.length;
-        const newGift = {
-          id: `gift-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          sender,
-          message,
-          colorIndex: colorIdx,
-          colors: GIFT_COLORS[colorIdx],
-          opened: false,
-          springAmount: 0
-        };
+
+        let photoUrl = null;
+        let photoStoragePath = null;
+        let loadedPhotoImg = null;
 
         try {
+          if (hasDraftPhoto) {
+            const uploaded = await sbUploadPhotoFile(draftGiftPhoto.file, `${giftId}-foto`);
+            photoUrl = uploaded.publicUrl;
+            photoStoragePath = uploaded.objectPath;
+            loadedPhotoImg = await loadUprightImageFromFile(draftGiftPhoto.file);
+          }
+
+          const newGift = {
+            id: giftId,
+            sender,
+            message,
+            photoUrl,
+            photoStoragePath,
+            loadedPhotoImg,
+            colorIndex: colorIdx,
+            colors: GIFT_COLORS[colorIdx],
+            opened: false,
+            springAmount: 0
+          };
+
           await sbUpsert(
             "tree_gifts",
             [
@@ -3794,7 +4171,9 @@
                 room_id: TREE_ROOM_ID,
                 sender: newGift.sender,
                 message: newGift.message,
-                color_index: newGift.colorIndex
+                color_index: newGift.colorIndex,
+                photo_url: newGift.photoUrl,
+                photo_storage_path: newGift.photoStoragePath
               }
             ],
             "id"
@@ -3802,6 +4181,9 @@
 
           giftSenderInput.value = "";
           giftMessageInput.value = "";
+          setDraftGiftPhoto(null);
+          stopAllCameras();
+
           giftItems.push(newGift);
           rebuildGiftBoxes();
           renderGiftListUI();
@@ -3907,7 +4289,6 @@
           applyBulbColorsToMeshes();
           rebuildClassicSpheres();
 
-          // Reconstruir fotos desde Supabase
           const existingMap = new Map(photoDecorations.map((p) => [p.id, p]));
           const nextPhotos = [];
           for (const row of photoRows || []) {
@@ -3947,31 +4328,56 @@
             closePhotoLightbox();
           }
 
-          // Reconstruir mensajes guardados
           savedItems = (savedRows || []).map((r) => ({
             id: r.id,
             sender: r.sender,
-            message: r.message,
+            message: r.message || "",
+            photoUrl: r.photo_url || null,
             dateLabel: r.date_label || ""
           }));
 
-          // Reconstruir cajas de regalo preservando estado abierto/animación si existía
           const prevGiftState = new Map(
-            giftItems.map((g) => [g.id, { opened: g.opened, springAmount: g.springAmount }])
+            giftItems.map((g) => [
+              g.id,
+              {
+                opened: g.opened,
+                springAmount: g.springAmount,
+                photoUrl: g.photoUrl,
+                loadedPhotoImg: g.loadedPhotoImg
+              }
+            ])
           );
-          giftItems = (giftRows || []).map((r, idx) => {
+
+          const nextGifts = [];
+          for (let idx = 0; idx < (giftRows || []).length; idx++) {
+            const r = giftRows[idx];
             const cIdx = typeof r.color_index === "number" ? r.color_index : idx;
             const prevSt = prevGiftState.get(r.id);
-            return {
+            const pUrl = r.photo_url || null;
+            let loadedImg = prevSt && prevSt.photoUrl === pUrl ? prevSt.loadedPhotoImg : null;
+
+            if (pUrl && !loadedImg) {
+              try {
+                loadedImg = await loadUprightImageFromUrl(pUrl);
+              } catch (_) {
+                loadedImg = null;
+              }
+            }
+
+            nextGifts.push({
               id: r.id,
               sender: r.sender,
-              message: r.message,
+              message: r.message || "",
+              photoUrl: pUrl,
+              photoStoragePath: r.photo_storage_path || null,
+              loadedPhotoImg: loadedImg,
               colorIndex: cIdx,
               colors: GIFT_COLORS[Math.abs(cIdx) % GIFT_COLORS.length],
               opened: prevSt ? prevSt.opened : false,
               springAmount: prevSt ? prevSt.springAmount : 0
-            };
-          });
+            });
+          }
+          giftItems = nextGifts;
 
           refreshPhotoUI();
           rebuildFlatPhotoOrnaments();
