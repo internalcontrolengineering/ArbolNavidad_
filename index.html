@@ -418,50 +418,6 @@
         background: rgba(120, 145, 160, 0.16);
       }
 
-      .photo-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 8px;
-      }
-
-      .photo-thumb {
-        position: relative;
-        aspect-ratio: 1 / 1;
-        border-radius: 10px;
-        overflow: hidden;
-        border: 1px solid var(--card-border);
-        background: rgba(16, 32, 39, 0.05);
-      }
-
-      .photo-thumb img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        display: block;
-      }
-
-      .photo-thumb.is-selected {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 2px rgba(200, 40, 60, 0.25);
-      }
-
-      .photo-thumb-remove {
-        position: absolute;
-        top: 3px;
-        right: 3px;
-        width: 18px;
-        height: 18px;
-        border: none;
-        border-radius: 50%;
-        background: rgba(15, 23, 28, 0.82);
-        color: #ffffff;
-        font-size: 10px;
-        line-height: 1;
-        cursor: pointer;
-        display: grid;
-        place-items: center;
-      }
-
       .control-row {
         display: flex;
         align-items: center;
@@ -1032,14 +988,6 @@
             <button type="button" id="cancelTreeCameraBtn" class="btn-secondary">Cancelar</button>
           </div>
         </div>
-
-        <div class="inner-card">
-          <div class="control-row" style="margin-bottom: 8px;">
-            <span>Fotos en el árbol: <strong id="placedOrnamentsCount">0</strong> · Esferas: <strong id="spheresCountLabel">26</strong></span>
-            <span id="photoModeLabel" class="muted" style="font-size: 11px; font-weight: 500;">Sin fotos subidas</span>
-          </div>
-          <div id="photoThumbsGrid" class="photo-grid"></div>
-        </div>
       </div>
 
       <!-- Pestaña 2: Agregar caja de regalo (texto con foto, solo texto o solo foto) -->
@@ -1109,14 +1057,6 @@
 
           <button type="submit" class="btn-primary">Colocar caja de regalo</button>
         </form>
-
-        <div class="inner-card">
-          <div class="control-row" style="margin-bottom: 8px;">
-            <span>Cajas colocadas</span>
-            <span class="muted" style="font-size: 11px; font-weight: 500;">Clic para abrir</span>
-          </div>
-          <ul id="giftsListContainer" class="item-list custom-scroll"></ul>
-        </div>
       </div>
 
       <!-- Pestaña 3: Mensajes guardados -->
@@ -1835,7 +1775,7 @@
       // CÁMARA REUTILIZABLE (ÁRBOL Y REGALO) EN VERTICAL U HORIZONTAL SIN CORTE
       // =========================================================================
       let activeCameraStream = null;
-      let activeCameraTarget = null; // "tree" | "gift"
+      let activeCameraTarget = null;
 
       const treeCameraBox = document.getElementById("treeCameraBox");
       const treeCameraVideo = document.getElementById("treeCameraVideo");
@@ -1880,7 +1820,6 @@
             ? giftCameraFacingSelect?.value || "environment"
             : treeCameraFacingSelect?.value || "environment";
 
-        // Se pide resolución ideal flexible sin imponer relación horizontal fija
         const constraints = {
           video: {
             facingMode: { ideal: facing },
@@ -1922,7 +1861,6 @@
         if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) {
           return Promise.resolve(null);
         }
-        // Respeta exactamente el ancho y alto del cuadro (vertical u horizontal)
         const srcW = videoEl.videoWidth;
         const srcH = videoEl.videoHeight;
         const maxSide = 1600;
@@ -2969,11 +2907,7 @@
       const photoUploadInput = document.getElementById("photoUploadInput");
       const shufflePhotosAdminBtn = document.getElementById("shufflePhotosAdminBtn");
       const clearPhotosAdminBtn = document.getElementById("clearPhotosAdminBtn");
-      const photoThumbsGrid = document.getElementById("photoThumbsGrid");
-      const placedOrnamentsCount = document.getElementById("placedOrnamentsCount");
-      const spheresCountLabel = document.getElementById("spheresCountLabel");
       const badgePhotos = document.getElementById("badgePhotos");
-      const photoModeLabel = document.getElementById("photoModeLabel");
       const sphereCountSlider = document.getElementById("sphereCountSlider");
       const sphereCountNumber = document.getElementById("sphereCountNumber");
 
@@ -3108,7 +3042,6 @@
         classicSpheresGroup.clear();
 
         const sphereCount = Math.max(0, Math.min(60, desiredSphereCount));
-        if (spheresCountLabel) spheresCountLabel.textContent = String(sphereCount);
         if (sphereCountSlider) sphereCountSlider.value = String(sphereCount);
         if (sphereCountNumber) sphereCountNumber.value = String(sphereCount);
 
@@ -3192,7 +3125,6 @@
         const placedPhotoPos = [];
 
         photoDecorations.forEach((photo, idx) => {
-          // Soporta fotos verticales (< 1) y horizontales (> 1) sin recorte
           const aspect = Math.max(0.45, Math.min(2.2, photo.aspect || 1));
           const baseHeight = 0.68;
           const photoW = baseHeight * aspect;
@@ -3281,8 +3213,6 @@
 
           flatPhotosGroup.add(cardGroup);
         });
-
-        placedOrnamentsCount.textContent = String(photoDecorations.length);
       }
 
       function openPhotoLightbox(photoId) {
@@ -3293,7 +3223,6 @@
         photoLightboxTitle.textContent = item.name || "Fotografía";
         photoLightboxCard.classList.add("is-open");
         repositionPhotoAdminBtn.style.display = adminUnlocked ? "inline-block" : "none";
-        refreshPhotoUI();
       }
 
       const adminPhotosListContainer = document.getElementById("adminPhotosListContainer");
@@ -3480,7 +3409,6 @@
       function closePhotoLightbox() {
         photoLightboxCard.classList.remove("is-open");
         selectedPhotoId = null;
-        refreshPhotoUI();
       }
 
       closePhotoLightboxBtn.addEventListener("click", closePhotoLightbox);
@@ -3511,55 +3439,6 @@
 
       function refreshPhotoUI() {
         badgePhotos.textContent = String(photoDecorations.length);
-        placedOrnamentsCount.textContent = String(photoDecorations.length);
-        photoThumbsGrid.innerHTML = "";
-
-        if (photoDecorations.length === 0) {
-          photoModeLabel.textContent = "Sin fotos subidas";
-          const emptyNote = document.createElement("p");
-          emptyNote.className = "muted";
-          emptyNote.style.fontSize = "11px";
-          emptyNote.style.gridColumn = "1 / -1";
-          emptyNote.style.textAlign = "center";
-          emptyNote.textContent = "Sube o toma fotos en vertical u horizontal para colocarlas en el árbol.";
-          photoThumbsGrid.appendChild(emptyNote);
-          renderAdminPhotosList();
-          requestAnimationFrame(updatePanelScrollHint);
-          return;
-        }
-
-        photoModeLabel.textContent = `${photoDecorations.length} foto${photoDecorations.length === 1 ? "" : "s"} en el árbol`;
-        renderAdminPhotosList();
-
-        photoDecorations.forEach((photo) => {
-          const wrap = document.createElement("div");
-          wrap.className = "photo-thumb" + (photo.id === selectedPhotoId ? " is-selected" : "");
-
-          const img = document.createElement("img");
-          img.src = photo.dataUrl;
-          img.alt = photo.name;
-          img.style.cursor = "pointer";
-          img.title = "Clic para ver en tamaño completo";
-          img.addEventListener("click", () => openPhotoLightbox(photo.id));
-
-          wrap.appendChild(img);
-
-          const rm = document.createElement("button");
-          rm.type = "button";
-          rm.className = "photo-thumb-remove admin-only-delete";
-          rm.textContent = "✕";
-          rm.title = "Eliminar foto (solo administrador)";
-          rm.style.display = adminUnlocked ? "" : "none";
-          rm.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            if (!adminUnlocked) return;
-            removeSinglePhotoById(photo.id);
-          });
-          wrap.appendChild(rm);
-
-          photoThumbsGrid.appendChild(wrap);
-        });
-
         renderAdminPhotosList();
         requestAnimationFrame(updatePanelScrollHint);
       }
@@ -3638,7 +3517,7 @@
 
       let giftItems = [];
       let savedItems = [];
-      let draftGiftPhoto = null; // { file, previewUrl, label }
+      let draftGiftPhoto = null;
 
       const createGiftForm = document.getElementById("createGiftForm");
       const giftSenderInput = document.getElementById("giftSenderInput");
@@ -3648,7 +3527,6 @@
       const giftPhotoPreviewImg = document.getElementById("giftPhotoPreviewImg");
       const giftPhotoPreviewName = document.getElementById("giftPhotoPreviewName");
       const removeGiftPhotoDraftBtn = document.getElementById("removeGiftPhotoDraftBtn");
-      const giftsListContainer = document.getElementById("giftsListContainer");
       const badgeGifts = document.getElementById("badgeGifts");
       const clearGiftsAdminBtn = document.getElementById("clearGiftsAdminBtn");
 
@@ -4030,51 +3908,6 @@
 
       function renderGiftListUI() {
         badgeGifts.textContent = String(giftItems.length);
-        giftsListContainer.innerHTML = "";
-
-        if (giftItems.length === 0) {
-          const li = document.createElement("li");
-          li.className = "saved-card";
-          li.innerHTML = `<span class="muted" style="font-size: 12px; text-align: center;">Aún no hay cajas de regalo colocadas.</span>`;
-          giftsListContainer.appendChild(li);
-          renderAdminGiftsList();
-          requestAnimationFrame(updatePanelScrollHint);
-          return;
-        }
-
-        giftItems.forEach((item) => {
-          const li = document.createElement("li");
-          li.className = "gift-list-item";
-
-          const hasText = Boolean((item.message || "").trim());
-          const hasPhoto = Boolean(item.photoUrl);
-          const subtitle =
-            hasText && hasPhoto
-              ? `${item.message} · 📷`
-              : hasPhoto
-              ? "📷 Regalo con fotografía"
-              : item.message;
-
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "gift-open-trigger";
-          btn.innerHTML = `
-            <div class="gift-sender-label">${item.sender} ${item.opened ? "· Abierto" : ""}</div>
-            <div class="gift-preview-label">${subtitle}</div>
-          `;
-          btn.addEventListener("click", () => toggleGiftById(item.id, true));
-
-          const saveBtn = document.createElement("button");
-          saveBtn.type = "button";
-          saveBtn.className = "mini-btn";
-          saveBtn.textContent = "Guardar";
-          saveBtn.addEventListener("click", () => saveGiftMessage(item));
-
-          li.appendChild(btn);
-          li.appendChild(saveBtn);
-          giftsListContainer.appendChild(li);
-        });
-
         renderAdminGiftsList();
         requestAnimationFrame(updatePanelScrollHint);
       }
