@@ -485,6 +485,40 @@
         flex-shrink: 0;
       }
 
+      .sphere-color-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        margin-top: 8px;
+        max-height: 160px;
+        padding-right: 4px;
+      }
+
+      .color-pair-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 10px;
+        background: var(--panel-bg);
+        border: 1px solid var(--card-border);
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .color-pair-row input[type="color"] {
+        width: 30px;
+        height: 22px;
+        padding: 0;
+        border: 1px solid var(--card-border);
+        border-radius: 6px;
+        background: transparent;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+
       .field-group {
         display: flex;
         flex-direction: column;
@@ -1011,6 +1045,20 @@
           </div>
 
           <div class="field-group">
+            <span class="field-label">Color de la caja y el listón</span>
+            <div class="btn-row" style="margin-top: 4px;">
+              <div class="color-pair-row" style="flex: 1;">
+                <label for="giftBoxColorInput">Caja</label>
+                <input id="giftBoxColorInput" type="color" value="#d92b3a" />
+              </div>
+              <div class="color-pair-row" style="flex: 1;">
+                <label for="giftRibbonColorInput">Listón</label>
+                <input id="giftRibbonColorInput" type="color" value="#f7c948" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group">
             <label for="giftMessageInput" class="field-label">Mensaje navideño (opcional si agregas foto)</label>
             <textarea
               id="giftMessageInput"
@@ -1275,6 +1323,47 @@
 
               <div>
                 <div class="control-row">
+                  <label for="sphereColorCountNumber" style="font-weight: 600;">Colores de esferas (1 a 5)</label>
+                  <input
+                    id="sphereColorCountNumber"
+                    type="number"
+                    min="1"
+                    max="5"
+                    step="1"
+                    value="5"
+                    class="number-inline-input"
+                  />
+                </div>
+                <input id="sphereColorCountSlider" type="range" min="1" max="5" step="1" value="5" class="range-slider" />
+                <div id="sphereColorPickersGrid" class="sphere-color-grid custom-scroll"></div>
+              </div>
+
+              <div class="inner-card" style="display: flex; flex-direction: column; gap: 8px;">
+                <div class="section-heading" style="font-size: 12px;">Color de la estrella</div>
+                <div class="color-pair-row">
+                  <label for="starColorInput">Estrella</label>
+                  <input id="starColorInput" type="color" value="#ffe875" />
+                </div>
+              </div>
+
+              <div class="inner-card" style="display: flex; flex-direction: column; gap: 8px;">
+                <div class="section-heading" style="font-size: 12px;">Colores de la banda</div>
+                <div class="color-pair-row">
+                  <label for="ribbonBaseColorInput">Base / rojo</label>
+                  <input id="ribbonBaseColorInput" type="color" value="#c81e34" />
+                </div>
+                <div class="color-pair-row">
+                  <label for="ribbonGoldColorInput">Bordes dorados</label>
+                  <input id="ribbonGoldColorInput" type="color" value="#f7c948" />
+                </div>
+                <div class="color-pair-row">
+                  <label for="ribbonTextColorInput">Texto</label>
+                  <input id="ribbonTextColorInput" type="color" value="#fffef7" />
+                </div>
+              </div>
+
+              <div>
+                <div class="control-row">
                   <label for="bulbColorCountNumber" style="font-weight: 600;">Colores de focos (1 a 20)</label>
                   <input
                     id="bulbColorCountNumber"
@@ -1471,16 +1560,26 @@
           this.ws = null;
           this.heartbeatTimer = null;
           this.reconnectTimer = null;
+          this.pollTimer = null;
           this.closedIntentionally = false;
           this.refCounter = 1;
+          this.joined = false;
         }
 
         nextRef() {
           return String(this.refCounter++);
         }
 
+        notifyChange(source) {
+          if (typeof this.onAnyChange === "function") {
+            this.onAnyChange(source || "change", {});
+          }
+        }
+
         connect() {
           this.closedIntentionally = false;
+          this.startPollingFallback();
+
           const wsUrl =
             SUPABASE_URL.replace(/^https:/i, "wss:").replace(/^http:/i, "ws:") +
             `/realtime/v1/websocket?apikey=${encodeURIComponent(SUPABASE_ANON_KEY)}&vsn=1.0.0`;
@@ -1493,6 +1592,7 @@
           }
 
           this.ws.onopen = () => {
+            // Canal único con todos los postgres_changes (más fiable que N joins)
             const tables = [
               "tree_settings",
               "tree_photos",
@@ -1500,6 +1600,29 @@
               "tree_saved_messages",
               "tree_admin_auth"
             ];
+            const postgres_changes = tables.map((tbl) => ({
+              event: "*",
+              schema: "public",
+              table: tbl
+            }));
+
+            this.ws.send(
+              JSON.stringify({
+                topic: "realtime:tree-room",
+                event: "phx_join",
+                payload: {
+                  config: {
+                    broadcast: { ack: false, self: false },
+                    presence: { key: "" },
+                    postgres_changes
+                  }
+                },
+                ref: this.nextRef(),
+                join_ref: "1"
+              })
+            );
+
+            // También unirse por tabla (compatibilidad con despliegues antiguos)
             tables.forEach((tbl, idx) => {
               this.ws.send(
                 JSON.stringify({
@@ -1519,7 +1642,7 @@
                     }
                   },
                   ref: this.nextRef(),
-                  join_ref: String(idx + 1)
+                  join_ref: String(idx + 2)
                 })
               );
             });
@@ -1536,26 +1659,36 @@
                   })
                 );
               }
-            }, 25000);
+            }, 20000);
           };
 
           this.ws.onmessage = (event) => {
             try {
               const msg = JSON.parse(event.data);
-              if (
-                msg.event === "postgres_changes" ||
-                msg.event === "INSERT" ||
-                msg.event === "UPDATE" ||
-                msg.event === "DELETE"
-              ) {
-                if (typeof this.onAnyChange === "function") {
-                  this.onAnyChange(msg.topic || "", msg.payload || {});
-                }
+              const ev = msg.event || "";
+              // Respuesta de join
+              if (ev === "phx_reply" && msg.payload && msg.payload.status === "ok") {
+                this.joined = true;
+              }
+              // Cambios de Postgres (varios formatos según versión de Realtime)
+              const isChange =
+                ev === "postgres_changes" ||
+                ev === "INSERT" ||
+                ev === "UPDATE" ||
+                ev === "DELETE" ||
+                (msg.payload &&
+                  msg.payload.data &&
+                  (msg.payload.data.type === "INSERT" ||
+                    msg.payload.data.type === "UPDATE" ||
+                    msg.payload.data.type === "DELETE"));
+              if (isChange) {
+                this.notifyChange(msg.topic || "ws");
               }
             } catch (_) {}
           };
 
           this.ws.onclose = () => {
+            this.joined = false;
             if (this.heartbeatTimer) {
               clearInterval(this.heartbeatTimer);
               this.heartbeatTimer = null;
@@ -1570,6 +1703,50 @@
               if (this.ws) this.ws.close();
             } catch (_) {}
           };
+        }
+
+        startPollingFallback() {
+          // Respaldo: cada 4s compara updated_at de settings (y rehidrata si cambió)
+          if (this.pollTimer) clearInterval(this.pollTimer);
+          let lastSeenUpdatedAt = null;
+          this.pollTimer = setInterval(async () => {
+            if (isHydratingFromCloud) return;
+            // No interrumpir si el usuario guardó hace menos de 1.2s
+            if (Date.now() - lastLocalPersistAt < 1200) return;
+            try {
+              const rows = await sbSelect(
+                "tree_settings",
+                `room_id=eq.${encodeURIComponent(TREE_ROOM_ID)}&select=updated_at&limit=1`
+              );
+              const next = Array.isArray(rows) && rows[0] ? rows[0].updated_at : null;
+              if (next && lastSeenUpdatedAt && next !== lastSeenUpdatedAt) {
+                this.notifyChange("poll");
+              }
+              if (next) lastSeenUpdatedAt = next;
+
+              // También detectar altas/bajas de fotos y regalos por conteo
+              const [pCount, gCount] = await Promise.all([
+                sbSelect(
+                  "tree_photos",
+                  `room_id=eq.${encodeURIComponent(TREE_ROOM_ID)}&select=id`
+                ).then((r) => (Array.isArray(r) ? r.length : 0)).catch(() => -1),
+                sbSelect(
+                  "tree_gifts",
+                  `room_id=eq.${encodeURIComponent(TREE_ROOM_ID)}&select=id`
+                ).then((r) => (Array.isArray(r) ? r.length : 0)).catch(() => -1)
+              ]);
+              if (!this._lastCounts) this._lastCounts = { p: pCount, g: gCount };
+              if (
+                (pCount >= 0 && pCount !== this._lastCounts.p) ||
+                (gCount >= 0 && gCount !== this._lastCounts.g)
+              ) {
+                this._lastCounts = { p: pCount, g: gCount };
+                this.notifyChange("poll-count");
+              } else {
+                this._lastCounts = { p: pCount, g: gCount };
+              }
+            } catch (_) {}
+          }, 4000);
         }
 
         scheduleReconnect() {
@@ -1652,6 +1829,10 @@
       let selectedThemeMode = "auto";
       let sceneLightRig = null;
       let isHydratingFromCloud = false;
+      let lastLocalPersistAt = 0;
+      function markLocalPersist() {
+        lastLocalPersistAt = Date.now();
+      }
 
       function isLocalNight() {
         const hour = new Date().getHours();
@@ -1751,6 +1932,12 @@
         if (!(target instanceof Node)) return;
         if (mainPanel.contains(target)) return;
         if (showPanelBtn.contains(target)) return;
+        // El selector nativo de color (input type=color) se renderiza FUERA del DOM del panel.
+        // Si el usuario está eligiendo un color, no cerrar el panel ni bloquear admin.
+        const active = document.activeElement;
+        if (active && active instanceof HTMLInputElement && active.type === "color") return;
+        if (target instanceof HTMLInputElement && target.type === "color") return;
+        if (typeof target.closest === "function" && target.closest('input[type="color"]')) return;
         setPanelVisibility(false, { fromOutsideClick: true });
       });
       mainPanel.addEventListener("scroll", updatePanelScrollHint, { passive: true });
@@ -2491,8 +2678,8 @@
         starGeo.center();
 
         topStarMat = new THREE.MeshStandardMaterial({
-          color: 0xffe875,
-          emissive: 0xffb703,
+          color: new THREE.Color(starColorHex),
+          emissive: new THREE.Color(starColorHex).multiplyScalar(0.75),
           emissiveIntensity: 1.05,
           roughness: 0.2,
           metalness: 0.65
@@ -2501,6 +2688,14 @@
         topStarMesh = new THREE.Mesh(starGeo, topStarMat);
         topStarMesh.position.y = Y_TOP + 0.25;
         treeGroup.add(topStarMesh);
+      }
+
+      function applyStarColor() {
+        if (!topStarMat) return;
+        const c = new THREE.Color(starColorHex || "#ffe875");
+        topStarMat.color.copy(c);
+        topStarMat.emissive.copy(c).multiplyScalar(0.75);
+        topStarMat.needsUpdate = true;
       }
 
       // =========================================================================
@@ -2553,25 +2748,67 @@
       const resetCameraBtn = document.getElementById("resetCameraBtn");
 
       async function persistSettingsToSupabase() {
-        await sbUpsert(
-          "tree_settings",
-          [
-            {
-              room_id: TREE_ROOM_ID,
-              theme_mode: selectedThemeMode,
-              ribbon_text: currentRibbonText,
-              sphere_count: desiredSphereCount,
-              bulb_color_count: bulbColorCount,
-              bulb_colors: customBulbColors.slice(0, 20),
-              bulb_pattern: bulbPattern,
-              bulbs_enabled: bulbsEnabled,
-              bulb_speed: bulbSpeed,
-              auto_rotate: autoRotateEnabled,
-              updated_at: new Date().toISOString()
+        markLocalPersist();
+        try {
+          await sbUpsert(
+            "tree_settings",
+            [
+              {
+                room_id: TREE_ROOM_ID,
+                theme_mode: selectedThemeMode,
+                ribbon_text: currentRibbonText,
+                sphere_count: desiredSphereCount,
+                sphere_color_count: sphereColorCount,
+                sphere_colors: customSphereColors.slice(0, 5),
+                star_color: starColorHex,
+                ribbon_base_color: ribbonBaseColorHex,
+                ribbon_gold_color: ribbonGoldColorHex,
+                ribbon_text_color: ribbonTextColorHex,
+                bulb_color_count: bulbColorCount,
+                bulb_colors: customBulbColors.slice(0, 20),
+                bulb_pattern: bulbPattern,
+                bulbs_enabled: bulbsEnabled,
+                bulb_speed: bulbSpeed,
+                auto_rotate: autoRotateEnabled,
+                updated_at: new Date().toISOString()
+              }
+            ],
+            "room_id"
+          );
+        } catch (err) {
+          console.error("persistSettingsToSupabase", err);
+          const msg = err && err.message ? String(err.message) : "error";
+          // Si faltan columnas nuevas, intentar guardar solo campos legacy
+          if (/column|schema cache|does not exist/i.test(msg)) {
+            try {
+              await sbUpsert(
+                "tree_settings",
+                [
+                  {
+                    room_id: TREE_ROOM_ID,
+                    theme_mode: selectedThemeMode,
+                    ribbon_text: currentRibbonText,
+                    sphere_count: desiredSphereCount,
+                    bulb_color_count: bulbColorCount,
+                    bulb_colors: customBulbColors.slice(0, 20),
+                    bulb_pattern: bulbPattern,
+                    bulbs_enabled: bulbsEnabled,
+                    bulb_speed: bulbSpeed,
+                    auto_rotate: autoRotateEnabled,
+                    updated_at: new Date().toISOString()
+                  }
+                ],
+                "room_id"
+              );
+              notifyToast("Guardado parcial: ejecuta el SQL de columnas nuevas en Supabase", "warn");
+              return;
+            } catch (err2) {
+              console.error(err2);
             }
-          ],
-          "room_id"
-        );
+          }
+          notifyToast("Error al guardar ajustes en Supabase", "err");
+          throw err;
+        }
       }
 
       function getActiveBulbColors() {
@@ -2614,9 +2851,9 @@
           picker.addEventListener("input", (e) => {
             customBulbColors[i] = e.target.value;
             applyBulbColorsToMeshes();
-            if (!isHydratingFromCloud) {
-              persistSettingsToSupabase().catch((err) => console.error(err));
-            }
+          });
+          picker.addEventListener("change", () => {
+            schedulePersistSettings(200);
           });
 
           item.appendChild(lbl);
@@ -2787,20 +3024,37 @@
       applySRGB(ribbonTexture);
       setTextureAnisotropy(ribbonTexture);
 
+      function darkenHex(hex, amount) {
+        const c = new THREE.Color(hex);
+        c.multiplyScalar(Math.max(0, 1 - amount));
+        return "#" + c.getHexString();
+      }
+
+      function lightenHex(hex, amount) {
+        const c = new THREE.Color(hex);
+        c.r = Math.min(1, c.r + (1 - c.r) * amount);
+        c.g = Math.min(1, c.g + (1 - c.g) * amount);
+        c.b = Math.min(1, c.b + (1 - c.b) * amount);
+        return "#" + c.getHexString();
+      }
+
       function renderRibbonCanvas() {
         const w = ribbonCanvas.width;
         const h = ribbonCanvas.height;
+        const base = ribbonBaseColorHex || "#c81e34";
+        const gold = ribbonGoldColorHex || "#f7c948";
+        const txt = ribbonTextColorHex || "#fffef7";
 
         const grad = ribbonCtx.createLinearGradient(0, 0, 0, h);
-        grad.addColorStop(0, "#961124");
-        grad.addColorStop(0.16, "#c81e34");
-        grad.addColorStop(0.5, "#db253d");
-        grad.addColorStop(0.84, "#b5162b");
-        grad.addColorStop(1, "#820d1d");
+        grad.addColorStop(0, darkenHex(base, 0.35));
+        grad.addColorStop(0.16, base);
+        grad.addColorStop(0.5, lightenHex(base, 0.12));
+        grad.addColorStop(0.84, darkenHex(base, 0.12));
+        grad.addColorStop(1, darkenHex(base, 0.4));
         ribbonCtx.fillStyle = grad;
         ribbonCtx.fillRect(0, 0, w, h);
 
-        ribbonCtx.fillStyle = "#f7c948";
+        ribbonCtx.fillStyle = gold;
         ribbonCtx.fillRect(0, 0, w, 36);
         ribbonCtx.fillRect(0, h - 36, w, 36);
 
@@ -2817,7 +3071,7 @@
           ribbonCtx.strokeStyle = "rgba(38, 5, 11, 0.9)";
           ribbonCtx.strokeText(segmentText, x, h * 0.5 + 4);
 
-          ribbonCtx.fillStyle = "#fffef7";
+          ribbonCtx.fillStyle = txt;
           ribbonCtx.fillText(segmentText, x, h * 0.5 + 4);
         }
 
@@ -2910,13 +3164,28 @@
       const badgePhotos = document.getElementById("badgePhotos");
       const sphereCountSlider = document.getElementById("sphereCountSlider");
       const sphereCountNumber = document.getElementById("sphereCountNumber");
+      const sphereColorCountSlider = document.getElementById("sphereColorCountSlider");
+      const sphereColorCountNumber = document.getElementById("sphereColorCountNumber");
+      const sphereColorPickersGrid = document.getElementById("sphereColorPickersGrid");
+      const starColorInput = document.getElementById("starColorInput");
+      const ribbonBaseColorInput = document.getElementById("ribbonBaseColorInput");
+      const ribbonGoldColorInput = document.getElementById("ribbonGoldColorInput");
+      const ribbonTextColorInput = document.getElementById("ribbonTextColorInput");
+      const giftBoxColorInput = document.getElementById("giftBoxColorInput");
+      const giftRibbonColorInput = document.getElementById("giftRibbonColorInput");
 
       const photoLightboxCard = document.getElementById("photoLightboxCard");
       const photoLightboxImg = document.getElementById("photoLightboxImg");
       const photoLightboxTitle = document.getElementById("photoLightboxTitle");
       const closePhotoLightboxBtn = document.getElementById("closePhotoLightboxBtn");
 
-      const CLASSIC_BAUBLE_COLORS = [0xd92638, 0xf2b729, 0x2574c7, 0x199464, 0xd8dee9];
+      const DEFAULT_SPHERE_COLORS = ["#d92638", "#f2b729", "#2574c7", "#199464", "#d8dee9"];
+      let sphereColorCount = 5;
+      let customSphereColors = DEFAULT_SPHERE_COLORS.slice();
+      let starColorHex = "#ffe875";
+      let ribbonBaseColorHex = "#c81e34";
+      let ribbonGoldColorHex = "#f7c948";
+      let ribbonTextColorHex = "#fffef7";
 
       let photoDecorations = [];
       let selectedPhotoId = null;
@@ -3038,6 +3307,11 @@
         }
       });
 
+      function getActiveSphereColors() {
+        const active = customSphereColors.slice(0, sphereColorCount);
+        return active.length > 0 ? active : [DEFAULT_SPHERE_COLORS[0]];
+      }
+
       function rebuildClassicSpheres() {
         classicSpheresGroup.clear();
 
@@ -3045,6 +3319,7 @@
         if (sphereCountSlider) sphereCountSlider.value = String(sphereCount);
         if (sphereCountNumber) sphereCountNumber.value = String(sphereCount);
 
+        const activeSphereColors = getActiveSphereColors();
         const capMat = new THREE.MeshStandardMaterial({
           color: 0xf7ca44,
           roughness: 0.22,
@@ -3056,10 +3331,10 @@
         for (let i = 0; i < sphereCount; i++) {
           const radiusBall = 0.23 + (i % 3) * 0.04;
           const sphereGeo = new THREE.SphereGeometry(radiusBall, 28, 28);
-          const colorHex = CLASSIC_BAUBLE_COLORS[i % CLASSIC_BAUBLE_COLORS.length];
+          const colorHex = activeSphereColors[i % activeSphereColors.length];
 
           const mat = new THREE.MeshStandardMaterial({
-            color: colorHex,
+            color: new THREE.Color(colorHex),
             roughness: 0.18,
             metalness: 0.52
           });
@@ -3100,6 +3375,51 @@
         }
       }
 
+      function renderSphereColorPickers() {
+        if (!sphereColorPickersGrid) return;
+        sphereColorPickersGrid.innerHTML = "";
+        for (let i = 0; i < sphereColorCount; i++) {
+          const item = document.createElement("div");
+          item.className = "bulb-color-item";
+
+          const lbl = document.createElement("label");
+          lbl.htmlFor = `sphereColorInput-${i}`;
+          lbl.textContent = `Esfera ${i + 1}`;
+          lbl.style.cursor = "pointer";
+
+          const picker = document.createElement("input");
+          picker.id = `sphereColorInput-${i}`;
+          picker.type = "color";
+          picker.className = "bulb-color-picker";
+          picker.value = customSphereColors[i] || DEFAULT_SPHERE_COLORS[i % DEFAULT_SPHERE_COLORS.length];
+
+          picker.addEventListener("input", (e) => {
+            customSphereColors[i] = e.target.value;
+            rebuildClassicSpheres();
+          });
+          picker.addEventListener("change", () => {
+            schedulePersistSettings(200);
+          });
+
+          item.appendChild(lbl);
+          item.appendChild(picker);
+          sphereColorPickersGrid.appendChild(item);
+        }
+        requestAnimationFrame(updatePanelScrollHint);
+      }
+
+      function setSphereColorCount(nextCount, skipCloudSync = false) {
+        const clamped = Math.max(1, Math.min(5, Math.round(Number(nextCount) || 1)));
+        sphereColorCount = clamped;
+        if (sphereColorCountNumber) sphereColorCountNumber.value = String(clamped);
+        if (sphereColorCountSlider) sphereColorCountSlider.value = String(clamped);
+        renderSphereColorPickers();
+        rebuildClassicSpheres();
+        if (!skipCloudSync && !isHydratingFromCloud) {
+          persistSettingsToSupabase().catch((err) => console.error(err));
+        }
+      }
+
       sphereCountSlider.addEventListener("input", (e) => {
         setSphereCount(e.target.value);
       });
@@ -3107,6 +3427,67 @@
       sphereCountNumber.addEventListener("change", (e) => {
         setSphereCount(e.target.value);
       });
+
+      if (sphereColorCountSlider) {
+        sphereColorCountSlider.addEventListener("input", (e) => {
+          setSphereColorCount(e.target.value);
+        });
+      }
+      if (sphereColorCountNumber) {
+        sphereColorCountNumber.addEventListener("change", (e) => {
+          setSphereColorCount(e.target.value);
+        });
+      }
+
+      function syncAdminColorInputsFromState() {
+        if (starColorInput) starColorInput.value = starColorHex;
+        if (ribbonBaseColorInput) ribbonBaseColorInput.value = ribbonBaseColorHex;
+        if (ribbonGoldColorInput) ribbonGoldColorInput.value = ribbonGoldColorHex;
+        if (ribbonTextColorInput) ribbonTextColorInput.value = ribbonTextColorHex;
+      }
+
+      let persistSettingsTimer = null;
+      function schedulePersistSettings(delayMs = 450) {
+        if (isHydratingFromCloud) return;
+        if (persistSettingsTimer) clearTimeout(persistSettingsTimer);
+        persistSettingsTimer = setTimeout(() => {
+          persistSettingsTimer = null;
+          markLocalPersist();
+          persistSettingsToSupabase().catch((err) => {
+            console.error(err);
+            notifyToast("No se pudo guardar en Supabase (revisa columnas/RLS)", "err");
+          });
+        }, delayMs);
+      }
+
+      if (starColorInput) {
+        starColorInput.addEventListener("input", (e) => {
+          starColorHex = e.target.value;
+          applyStarColor();
+        });
+        starColorInput.addEventListener("change", () => schedulePersistSettings(200));
+      }
+      if (ribbonBaseColorInput) {
+        ribbonBaseColorInput.addEventListener("input", (e) => {
+          ribbonBaseColorHex = e.target.value;
+          renderRibbonCanvas();
+        });
+        ribbonBaseColorInput.addEventListener("change", () => schedulePersistSettings(200));
+      }
+      if (ribbonGoldColorInput) {
+        ribbonGoldColorInput.addEventListener("input", (e) => {
+          ribbonGoldColorHex = e.target.value;
+          renderRibbonCanvas();
+        });
+        ribbonGoldColorInput.addEventListener("change", () => schedulePersistSettings(200));
+      }
+      if (ribbonTextColorInput) {
+        ribbonTextColorInput.addEventListener("input", (e) => {
+          ribbonTextColorHex = e.target.value;
+          renderRibbonCanvas();
+        });
+        ribbonTextColorInput.addEventListener("change", () => schedulePersistSettings(200));
+      }
 
       function rebuildFlatPhotoOrnaments() {
         flatPhotosGroup.clear();
@@ -4009,6 +4390,12 @@
 
         const giftId = `gift-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
         const colorIdx = giftItems.length % GIFT_COLORS.length;
+        const boxHex = (giftBoxColorInput && giftBoxColorInput.value) || "#d92b3a";
+        const ribbonHex = (giftRibbonColorInput && giftRibbonColorInput.value) || "#f7c948";
+        const customColors = {
+          box: new THREE.Color(boxHex).getHex(),
+          ribbon: new THREE.Color(ribbonHex).getHex()
+        };
 
         let photoUrl = null;
         let photoStoragePath = null;
@@ -4030,7 +4417,9 @@
             photoStoragePath,
             loadedPhotoImg,
             colorIndex: colorIdx,
-            colors: GIFT_COLORS[colorIdx],
+            colors: customColors,
+            boxColorHex: boxHex,
+            ribbonColorHex: ribbonHex,
             opened: false,
             springAmount: 0
           };
@@ -4044,6 +4433,8 @@
                 sender: newGift.sender,
                 message: newGift.message,
                 color_index: newGift.colorIndex,
+                box_color: boxHex,
+                ribbon_color: ribbonHex,
                 photo_url: newGift.photoUrl,
                 photo_storage_path: newGift.photoStoragePath
               }
@@ -4120,12 +4511,31 @@
             if (ribbonTextAdminInput && document.activeElement !== ribbonTextAdminInput) {
               ribbonTextAdminInput.value = currentRibbonText;
             }
+            if (typeof s.ribbon_base_color === "string" && s.ribbon_base_color) {
+              ribbonBaseColorHex = s.ribbon_base_color;
+            }
+            if (typeof s.ribbon_gold_color === "string" && s.ribbon_gold_color) {
+              ribbonGoldColorHex = s.ribbon_gold_color;
+            }
+            if (typeof s.ribbon_text_color === "string" && s.ribbon_text_color) {
+              ribbonTextColorHex = s.ribbon_text_color;
+            }
             renderRibbonCanvas();
             if (s.theme_mode === "light" || s.theme_mode === "dark" || s.theme_mode === "auto") {
               selectedThemeMode = s.theme_mode;
             }
             if (typeof s.sphere_count === "number") {
               desiredSphereCount = Math.max(0, Math.min(60, s.sphere_count));
+            }
+            if (Array.isArray(s.sphere_colors) && s.sphere_colors.length > 0) {
+              customSphereColors = DEFAULT_SPHERE_COLORS.map((def, i) => s.sphere_colors[i] || def);
+            }
+            if (typeof s.sphere_color_count === "number") {
+              sphereColorCount = Math.max(1, Math.min(5, s.sphere_color_count));
+            }
+            if (typeof s.star_color === "string" && s.star_color) {
+              starColorHex = s.star_color;
+              applyStarColor();
             }
             if (Array.isArray(s.bulb_colors) && s.bulb_colors.length > 0) {
               customBulbColors = DEFAULT_BULB_COLORS.map((def, i) => s.bulb_colors[i] || def);
@@ -4155,6 +4565,10 @@
           }
 
           applyThemeMode();
+          syncAdminColorInputsFromState();
+          if (sphereColorCountNumber) sphereColorCountNumber.value = String(sphereColorCount);
+          if (sphereColorCountSlider) sphereColorCountSlider.value = String(sphereColorCount);
+          renderSphereColorPickers();
           bulbColorCountNumber.value = String(bulbColorCount);
           bulbColorCountSlider.value = String(bulbColorCount);
           renderBulbColorPickers();
@@ -4236,6 +4650,17 @@
               }
             }
 
+            const boxHex = r.box_color || null;
+            const ribbonHex = r.ribbon_color || null;
+            const paletteFallback = GIFT_COLORS[Math.abs(cIdx) % GIFT_COLORS.length];
+            const resolvedColors =
+              boxHex && ribbonHex
+                ? {
+                    box: new THREE.Color(boxHex).getHex(),
+                    ribbon: new THREE.Color(ribbonHex).getHex()
+                  }
+                : paletteFallback;
+
             nextGifts.push({
               id: r.id,
               sender: r.sender,
@@ -4244,7 +4669,9 @@
               photoStoragePath: r.photo_storage_path || null,
               loadedPhotoImg: loadedImg,
               colorIndex: cIdx,
-              colors: GIFT_COLORS[Math.abs(cIdx) % GIFT_COLORS.length],
+              colors: resolvedColors,
+              boxColorHex: boxHex || ("#" + new THREE.Color(paletteFallback.box).getHexString()),
+              ribbonColorHex: ribbonHex || ("#" + new THREE.Color(paletteFallback.ribbon).getHexString()),
               opened: prevSt ? prevSt.opened : false,
               springAmount: prevSt ? prevSt.springAmount : 0
             });
@@ -4271,8 +4698,21 @@
         }
       }
 
+      let hydrateDebounceTimer = null;
+
       const realtimeSync = new SupabaseRealtimeSync(() => {
-        hydrateFromSupabase(true).catch((err) => console.error(err));
+        if (hydrateDebounceTimer) clearTimeout(hydrateDebounceTimer);
+        hydrateDebounceTimer = setTimeout(() => {
+          // Si acabamos de guardar localmente, espera un poco para no pisar la UI
+          const sinceLocal = Date.now() - lastLocalPersistAt;
+          if (sinceLocal < 900) {
+            hydrateDebounceTimer = setTimeout(() => {
+              hydrateFromSupabase(true).catch((err) => console.error(err));
+            }, 900 - sinceLocal);
+            return;
+          }
+          hydrateFromSupabase(true).catch((err) => console.error(err));
+        }, 400);
       });
 
       const raycaster = new THREE.Raycaster();
@@ -4464,6 +4904,7 @@
       // CONSTRUCCIÓN INICIAL Y BUCLE DE ANIMACIÓN
       // =========================================================================
       buildTreeAndBase();
+      renderSphereColorPickers();
       renderBulbColorPickers();
       buildSpiralBulbs();
       renderRibbonCanvas();
@@ -4475,6 +4916,7 @@
       renderGiftListUI();
       renderSavedListUI();
       refreshAdminModeUI();
+      syncAdminColorInputsFromState();
       syncDiscreetButtons();
 
       hydrateFromSupabase(false).then(() => {
