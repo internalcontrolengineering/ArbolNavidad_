@@ -4719,6 +4719,47 @@
       const pointerNDC = new THREE.Vector2();
       let downXY = { x: 0, y: 0 };
 
+      // =========================================================================
+      // PANTALLA COMPLETA: doble clic en el árbol para entrar / salir
+      // =========================================================================
+      function isFullscreenActive() {
+        return Boolean(
+          document.fullscreenElement ||
+            document.webkitFullscreenElement ||
+            document.msFullscreenElement
+        );
+      }
+
+      async function toggleFullscreenFromTree() {
+        try {
+          if (isFullscreenActive()) {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            else if (document.msExitFullscreen) document.msExitFullscreen();
+            notifyToast("Saliste de pantalla completa");
+          } else {
+            const root = document.documentElement;
+            if (root.requestFullscreen) await root.requestFullscreen();
+            else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+            else if (root.msRequestFullscreen) root.msRequestFullscreen();
+            notifyToast("Pantalla completa");
+          }
+        } catch (err) {
+          console.warn("Fullscreen no disponible:", err);
+          notifyToast("Tu navegador no permitió pantalla completa", "warn");
+        }
+      }
+
+      canvasEl.addEventListener("dblclick", (e) => {
+        e.preventDefault();
+        toggleFullscreenFromTree();
+      });
+
+      // Evitar zoom/selección accidental por doble clic en el canvas
+      canvasEl.addEventListener("mousedown", (e) => {
+        if (e.detail > 1) e.preventDefault();
+      });
+
       canvasEl.addEventListener("pointerdown", (e) => {
         downXY = { x: e.clientX, y: e.clientY };
       });
